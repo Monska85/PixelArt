@@ -27,7 +27,7 @@ describe("the ESP Web Tools dialog the first-install follow-up reads", () => {
         dependencies: Record<string, string>;
       }
     ).dependencies["esp-web-tools"];
-    expect(wanted).toBe("10.4.0");
+    expect(wanted).toBe("10.5.2");
     expect((JSON.parse(read("package.json")) as { version: string }).version).toBe(wanted);
   });
 
