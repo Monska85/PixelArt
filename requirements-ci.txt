@@ -3,7 +3,7 @@
 # and by the simulator's `--ws` (tools/ws_bridge.py). cryptography is only needed by `tools/crt_bundle.py` and its
 # check that the GitHub Pages certificate chain verifies against the firmware's bundle.
 platformio==6.2.0
-PyYAML==6.0.3
+PyYAML==6.0.4
 jsonschema==4.26.0
 clang-format==23.1.5
 websockets==17.4
