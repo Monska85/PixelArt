@@ -21,7 +21,7 @@ export PIXELART_JOBS := jobs
 # The simulator's --ws starts tools/ws_bridge.py with this Python, the one the other tools use
 export PIXELART_PYTHON := python
 sim := ".pio/build/native/program"
-# The content a USB upload writes: only the default set, which the build keeps within the board's file partition.
+# The content a USB upload writes: the whole catalog when it fits the board's file partition, else only the default set.
 # PlatformIO's uploadfs reads it through PLATFORMIO_DATA_DIR; data/ keeps the full catalog.
 board_data := justfile_directory() / ".pio/data-board"
 uploadfs := 'PLATFORMIO_DATA_DIR="' + board_data + '" nice -n ' + nice + ' pio run -j ' + jobs + ' -t uploadfs'
@@ -34,7 +34,7 @@ default:
 data:
     {{python}} tools/pixelart.py build
 
-# Build .pio/data-board/, the default set (play file, its schedule, their playlists and animations) a USB upload writes
+# Build .pio/data-board/, the image a USB upload writes: the catalog, or only the default set when the catalog does not fit
 board-data:
     {{python}} tools/pixelart.py build --default-set --out "{{board_data}}"
 
@@ -50,7 +50,7 @@ build board=board:
 build-all:
     nice -n {{nice}} pio run -j {{jobs}} -e esp32c3 -e esp32 -e esp32s3
 
-# Flash the firmware and the default set of this working tree's content (see board-data)
+# Flash the firmware and this working tree's content (see board-data: files outside the default set can be lost)
 upload board=board: board-data
     nice -n {{nice}} pio run -j {{jobs}} -e {{board}} -t upload
     {{uploadfs}} -e {{board}}
@@ -59,7 +59,7 @@ upload board=board: board-data
 upload-firmware board=board:
     nice -n {{nice}} pio run -j {{jobs}} -e {{board}} -t upload
 
-# Flash only the default set of the content (see board-data), keeping the firmware
+# Flash only the content (see board-data: files outside the default set can be lost), keeping the firmware
 upload-content board=board: board-data
     {{uploadfs}} -e {{board}}
 
@@ -67,11 +67,11 @@ upload-content board=board: board-data
 monitor board=board:
     pio device monitor -e {{board}}
 
-# Flash the firmware and the default set of the content, then open the serial monitor
+# Flash the firmware and the content (see board-data), then open the serial monitor
 flash board=board: (upload board)
     pio device monitor -e {{board}}
 
-# Flash with the frame mirror on, then watch the matrix live in the terminal
+# Flash with the frame mirror on and the content (see board-data), then watch the matrix live in the terminal
 mirror board=board: board-data
     PLATFORMIO_BUILD_FLAGS=-DPIXELART_MIRROR nice -n {{nice}} pio run -j {{jobs}} -e {{board}} -t upload
     {{uploadfs}} -e {{board}}

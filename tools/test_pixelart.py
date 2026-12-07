@@ -1482,6 +1482,7 @@ class DefaultSetTest(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()) as printed, contextlib.redirect_stderr(io.StringIO()) as errors:
             code = pixelart.build(source, out, False, default_set_only)
         self.assertEqual(code, 0, printed.getvalue() + errors.getvalue())
+        self.printed = printed.getvalue()
         return out
 
     def test_a_format_2_schedule_brings_its_entries_hour_windows_fallback_and_default(self):
@@ -1529,10 +1530,12 @@ class DefaultSetTest(unittest.TestCase):
             "playlists/default.json", "playlists/late.json", "playlists/morning.json", "playlists/rest.json",
             "schedules-v2/default.json", "schedules/default.json"])
 
-    def test_the_default_set_option_keeps_only_the_default_set(self):
-        out = self.build(None, {}, {"default": ["a"], "rest": ["b"]}, default_set_only=True)
+    def test_the_default_set_option_keeps_the_whole_catalog_when_it_fits(self):
+        out = self.build(None, {}, {"default": ["a"], "rest": ["b"]}, animations=("a", "b"), default_set_only=True)
         files = sorted(p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file())
-        self.assertEqual(files, ["animations/a.json", "playlists/default.json"])
+        self.assertEqual(files, ["animations/a.json", "animations/b.json", "playlists/default.json",
+                                 "playlists/rest.json"])
+        self.assertIn("the whole catalog (4 files) fits the board's file partition", self.printed)
 
 
 class SpaceBudgetTest(unittest.TestCase):
@@ -1572,7 +1575,15 @@ class SpaceBudgetTest(unittest.TestCase):
             pixelart.partition_size(self.folder / "none.csv")
 
     def test_every_file_takes_whole_blocks_and_at_least_one(self):
-        self.assertEqual([pixelart.file_blocks(s) for s in (0, 1, 4096, 4097, 8192)], [1, 1, 1, 2, 2])
+        self.assertEqual([pixelart.file_blocks(s) for s in (0, 1, 4096, 4097)], [1, 1, 1, 2])
+
+    def test_every_block_after_the_first_starts_with_its_skip_list_pointers(self):
+        # Block 1 holds 1 pointer (4092 bytes), block 2 holds 2 (4088), block 3 holds 1 (4092), block 4 holds 3
+        boundaries = ((8188, 2), (8189, 3), (8192, 3), (12276, 3), (12277, 4), (16368, 4), (16369, 5),
+                      (20452, 5), (20453, 6))
+        for size, blocks in boundaries:
+            with self.subTest(size=size):
+                self.assertEqual(pixelart.file_blocks(size), blocks)
 
     def test_the_margin_counts_the_superblock_each_folder_and_the_largest_file(self):
         # Files: 1 + 3 + 1 blocks. Margin: superblock 2, root and 2 folders 6, largest file 3
@@ -1609,6 +1620,26 @@ class SpaceBudgetTest(unittest.TestCase):
                     code = pixelart.build(source, out, False, partitions=self.partitions(partition))
                 self.assertEqual(code, expected, err.getvalue())
                 self.assertEqual(len(list((out / "animations").iterdir())), 4)
+
+    def test_the_upload_image_is_the_default_set_only_when_the_catalog_does_not_fit(self):
+        source, out = self.folder / "src", self.folder / "out"
+        for kind in ("animations", "playlists"):
+            (source / kind).mkdir(parents=True)
+        for name in ("a", "b", "c", "d"):
+            (source / "animations" / f"{name}.yaml").write_text("format: pixelart/1\npad: '" + "x" * 5000 + "'\n")
+        (source / "playlists" / "default.yaml").write_text("format: pixelart-playlist/1\nitems: [{animation: a}]\n")
+        # Default set: 13 blocks (52 KiB). Whole catalog: a to d (2 blocks each) and default (1), margin 2 + 6 + 2: 19
+        for partition, animations, line in (
+                ("76K", ["a.json", "b.json", "c.json", "d.json"],
+                 "the whole catalog (5 files) fits the board's file partition: "),
+                ("72K", ["a.json"], "the whole catalog (5 files) does not fit the board's file partition: ")):
+            with self.subTest(partition=partition):
+                with contextlib.redirect_stdout(io.StringIO()) as printed, contextlib.redirect_stderr(io.StringIO()) as err:
+                    code = pixelart.build(source, out, False, True, self.partitions(partition))
+                self.assertEqual(code, 0, err.getvalue())
+                self.assertEqual(sorted(p.name for p in (out / "animations").iterdir()), animations)
+                self.assertIn(line, printed.getvalue())
+        self.assertIn("keeps only the 2 files of the default set, 3 others removed", printed.getvalue())
 
 
 class BuildTest(unittest.TestCase):
