@@ -167,6 +167,8 @@ struct Shared
 };
 
 Shared shared;
+// The installations that stored an animation and that the loop task has answered with a new choice.
+uint32_t chosen_installs = 0;
 std::unique_ptr<pixelart_update::Updater> updater;
 pixelart_update::Host *host = nullptr;
 
@@ -318,6 +320,21 @@ Request request(Work work, bool force = false)
   return Request::Started;
 }
 
+// An installation of files that stored at least one animation makes the board choose again once, when it ends: a
+// playlist stored before its animations was not playable when it arrived. An upload of an animation does not.
+void choose_after_installation()
+{
+  uint32_t installs;
+  {
+    Locked guard;
+    installs = shared.status.animation_installs;
+  }
+  if (installs == chosen_installs)
+    return;
+  chosen_installs = installs;
+  request_choice();
+}
+
 } // namespace
 
 pixelart_update::Error install_temp_file(Kind kind, const std::string &id)
@@ -354,6 +371,7 @@ void begin(const settings::Values &values)
   host = &board_host;
 #endif
   updater.reset(new pixelart_update::Updater(*host));
+  chosen_installs = 0;
   Locked guard;
   shared = Shared();
   shared.config = make_config(values);
@@ -486,9 +504,10 @@ uint8_t firmware_progress() { return firmware::progress(); }
 
 void poll()
 {
+  if (!updater)
+    return; // before begin()
 #ifdef PIXELART_SIM
-  if (updater)
-    step();
+  step();
 #else
   InstallRequest job;
   if (to_loop.receive(job, 0))
@@ -509,6 +528,7 @@ void poll()
     to_network.send(reply, 0);
   }
 #endif
+  choose_after_installation();
 }
 
 #ifndef PIXELART_SIM

@@ -1,0 +1,113 @@
+{
+  "description": "The playlists install before the animations: with one free block the playlist is stored and the animation fails with no_space",
+  "capacity": 4096,
+  "update_source": {
+    "files": {
+      "manifest.json": {
+        "json": {
+          "format": "pixelart-manifest/1",
+          "version": "1.2.0",
+          "released": "2026-11-02",
+          "animations": [
+            {
+              "id": "red",
+              "name": "Red",
+              "version": 1,
+              "file": "animations/red.json",
+              "size": 147,
+              "sha256": "c578d329190c36c2b023ba25a889bdd5096aefda89cd38c32473a31efb3f2588"
+            }
+          ],
+          "playlists": [
+            {
+              "id": "night",
+              "name": "Night",
+              "file": "playlists/night.json",
+              "size": 111,
+              "sha256": "4d7c5f0920e8461637b0061cd29228341ec4f21dc54f9a1a232837aabcb9e034"
+            }
+          ]
+        }
+      },
+      "animations/red.json": "{\"format\":\"pixelart/1\",\"name\":\"Red\",\"canvas\":{\"width\":16,\"height\":16},\"sprites\":{\"dot\":{\"points\":[[7,7,\"#ff0000\"]]}},\"timeline\":[{\"show\":[\"dot\"]}]}",
+      "playlists/night.json": "{\"format\":\"pixelart-playlist/1\",\"canvas\":{\"width\":16,\"height\":16},\"name\":\"Night\",\"items\":[{\"animation\":\"red\"}]}"
+    }
+  },
+  "steps": [
+    {
+      "send": "@PR 935d27e0 {\"seq\":1,\"cmd\":\"update_check\"}"
+    },
+    {
+      "expect": {
+        "seq": 1,
+        "ok": true
+      }
+    },
+    {
+      "run_update": true
+    },
+    {
+      "send": "@PR 37b3ba61 {\"seq\":2,\"cmd\":\"update_install\",\"target\":\"animations\"}"
+    },
+    {
+      "expect": {
+        "seq": 2,
+        "ok": true
+      }
+    },
+    {
+      "run_update": true
+    },
+    {
+      "send": "@PR d7145863 {\"seq\":3,\"cmd\":\"status\"}"
+    },
+    {
+      "expect": {
+        "seq": 3,
+        "ok": true,
+        "wifi": {
+          "state": "connected",
+          "ip": "127.0.0.1",
+          "rssi": -50,
+          "power": "19.5",
+          "power_reduced": false,
+          "hostname": "pixelart-sim",
+          "ssid": "PixelArt Simulator"
+        },
+        "time": {
+          "known": false
+        },
+        "play": {
+          "mode": "auto",
+          "source": "fallback",
+          "schedule": null,
+          "reason": "no_schedule",
+          "entry": null,
+          "playlists": [
+            "default"
+          ],
+          "playing": null,
+          "server_choice": null
+        },
+        "update": {
+          "state": "idle",
+          "progress": 0,
+          "last_check": 0,
+          "last_result": "no_space",
+          "last_detail": null,
+          "failed_files": 1,
+          "firmware": null,
+          "files": 1,
+          "last_install": null
+        }
+      }
+    },
+    {
+      "expect_files": {
+        "playlists/night.json": "{\"format\":\"pixelart-playlist/1\",\"canvas\":{\"width\":16,\"height\":16},\"name\":\"Night\",\"items\":[{\"animation\":\"red\"}]}",
+        "animations/red.json": null,
+        "update.tmp": null
+      }
+    }
+  ]
+}

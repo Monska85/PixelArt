@@ -35,6 +35,19 @@ enum class Kind
   Play
 };
 
+// The order in which a board installs the kinds of an update: the files that say what to play come before the
+// animations, so a board that runs out of space still has its play file, schedules and playlists.
+constexpr Kind INSTALL_ORDER[] = {Kind::Play, Kind::ScheduleV2, Kind::Schedule, Kind::Playlist, Kind::Animation};
+
+// The position of `kind` in INSTALL_ORDER.
+constexpr size_t install_rank(Kind kind)
+{
+  size_t rank = 0;
+  while (INSTALL_ORDER[rank] != kind)
+    rank++;
+  return rank;
+}
+
 // The largest file of a kind, as the protocol limits it.
 size_t size_limit(Kind kind);
 
@@ -154,9 +167,9 @@ struct PlanItem
 // Finds the SHA-256 of a stored file: true and the digest when the file is stored, false when not.
 using StoredDigest = std::function<bool(Kind kind, const std::string &id, std::string &sha256)>;
 
-// The sync plan, server wins: every animation of the manifest, then every playlist, then every schedule, then every
-// play file that is not stored (add) or is stored with another SHA-256 (replace). A stored file with the same SHA-256
-// and every stored file the manifest does not list are left out.
+// The sync plan, server wins: every file of the manifest, kind by kind in INSTALL_ORDER and each kind in the order of
+// the manifest, that is not stored (add) or is stored with another SHA-256 (replace). A stored file with the same
+// SHA-256 and every stored file the manifest does not list are left out.
 std::vector<PlanItem> plan_sync(const Manifest &manifest, const StoredDigest &stored);
 // The same, moving the strings of the planned entries out of the manifest's lists of files instead of
 // copying them, so the plan takes no more memory than its own vector. The version and the firmware stay.

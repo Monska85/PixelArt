@@ -114,6 +114,7 @@ The board computes the list again:
 - when the time becomes known;
 - at local midnight, when the local date changes, which the board notices when an animation ends;
 - when a playlist, a schedule or the play file `default` is stored or deleted: an upload (`put_end`), an update, `delete` or `delete_all`;
+- once when an update installation ends that stored at least one animation, since its playlists arrive before their animations ([Animation updates](../board/wifi-and-updates-v1.md#animation-updates)); an upload of an animation does not make the board choose again;
 - when `timezone` changes;
 - when the play settings change: `play`, `playlists`, `schedule`, or `playlist` as an older client sets it;
 - about a minute after a playlist was skipped for lack of memory, which the board notices when an animation ends or a pass of the list starts.

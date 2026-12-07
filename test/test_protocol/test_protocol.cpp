@@ -819,6 +819,22 @@ static void test_every_put_end_result_closes_the_upload_file()
   TEST_ASSERT_TRUE_MESSAGE(json.find("\"out_of_memory\"") != std::string::npos, json.c_str());
 }
 
+static void test_an_uploaded_animation_does_not_make_the_board_choose_again()
+{
+  sim::reset();
+  TempData data("protocol");
+  data.write("animations/dot.json", DOT);
+  data.write("playlists/default.json",
+             R"({"format":"pixelart-playlist/1","canvas":{"width":16,"height":16},"items":[{"animation":"dot"}]})");
+  setup();
+  Replies replies;
+  play_from_storage(); // clears any earlier reload request
+  TEST_ASSERT_FALSE(choice_pending());
+  const std::string json = upload_dot(replies);
+  TEST_ASSERT_TRUE_MESSAGE(json.find("\"ok\":true") != std::string::npos, json.c_str());
+  TEST_ASSERT_FALSE(choice_pending()); // only an update installation that stores animations chooses again
+}
+
 static void test_same_active_playlist_does_not_restart_playback()
 {
   sim::reset();
@@ -1673,6 +1689,7 @@ int main(int, char **)
   RUN_TEST(test_put_end_reply_stays_under_16_kib_with_long_texts);
   RUN_TEST(test_control_characters_are_escaped_in_replies);
   RUN_TEST(test_same_active_playlist_does_not_restart_playback);
+  RUN_TEST(test_an_uploaded_animation_does_not_make_the_board_choose_again);
   RUN_TEST(test_settings_set_is_all_or_nothing);
   RUN_TEST(test_settings_set_says_so_when_the_playlist_cannot_be_put_back);
   RUN_TEST(test_a_play_key_that_cannot_be_put_back_leaves_what_a_restart_reads);

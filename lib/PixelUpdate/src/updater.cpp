@@ -4,6 +4,7 @@
 
 #include "update_semver.h"
 #include <pixel_codec.h>
+#include <pixelart_engine.h>
 
 #include <algorithm>
 #include <cstring>
@@ -20,7 +21,14 @@ constexpr size_t BLOCK_SIZE = 4096;
 // A firmware version fits the records of the board (firmware.h MAX_VERSION).
 constexpr size_t MAX_VERSION_SIZE = 64;
 
-size_t round_up_to_block(size_t size) { return (size + BLOCK_SIZE - 1) / BLOCK_SIZE * BLOCK_SIZE; }
+constexpr size_t round_up_to_block(size_t size) { return (size + BLOCK_SIZE - 1) / BLOCK_SIZE * BLOCK_SIZE; }
+
+// The free space an animation must leave (docs/board/wifi-and-updates-v1.md#animation-updates): room for the largest
+// playlist, schedule or play file next to its old copy, and the same again for new ones. 2 x 16 KiB = 32 KiB.
+constexpr size_t SMALL_FILE_ROOM = round_up_to_block(
+    std::max({pixelart::MAX_PLAYLIST_FILE_SIZE, pixelart::MAX_SCHEDULE_FILE_SIZE, pixelart::MAX_PLAY_FILE_SIZE}));
+constexpr size_t ANIMATION_RESERVE = 2 * SMALL_FILE_ROOM;
+static_assert(ANIMATION_RESERVE == 32 * 1024, "the reserve the specification gives");
 
 struct LargeWork
 {
@@ -177,6 +185,7 @@ void Updater::start_install()
   failed_.clear();
   failed_files_ = 0;
   first_error_ = Error::None;
+  stored_animation_ = false;
   clear_pending();
 }
 
@@ -344,8 +353,9 @@ Error Updater::read_content_pages(Manifest &manifest)
   if (!host_.memory_available(page_count * sizeof(PageWork), page_count * sizeof(PageWork)))
     return Error::OutOfMemory;
   page_work_.reserve(page_count);
-  for (size_t kind = 0; kind < 5; kind++)
+  for (Kind install_kind : INSTALL_ORDER) // page_work_ follows the order of the installation
   {
+    const size_t kind = static_cast<size_t>(install_kind);
     total += lists[kind]->size();
     if (total > MAX_PUBLISHED_FILES)
     {
@@ -530,7 +540,8 @@ Error Updater::install_file(const PlanItem &item)
   size_t free_bytes = 0;
   if (!host_.free_space(free_bytes))
     return Error::StorageError;
-  if (free_bytes < round_up_to_block(item.size))
+  // An animation leaves room for the playlists, schedules and play files of later updates.
+  if (free_bytes < round_up_to_block(item.size) + (item.kind == Kind::Animation ? ANIMATION_RESERVE : 0))
     return Error::NoSpace;
   std::string url;
   if (!resolve_file_url(source_, item.file, url))
@@ -564,6 +575,7 @@ void Updater::cancel_install()
     return;
   failed_.clear();
   first_error_ = Error::None;
+  stored_animation_ = false; // delete_all removes the files, and makes the board choose again itself
   index_ = 0;
   phase_ = Phase::Idle;
   after_install();
@@ -584,8 +596,8 @@ void Updater::run_file()
     finish_install();
     return;
   }
-  const bool use_legacy = has_legacy && (!has_page || static_cast<int>(plan_[index_].kind) <
-                                                          static_cast<int>(page_work_[page_work_index_].kind));
+  const bool use_legacy =
+      has_legacy && (!has_page || install_rank(plan_[index_].kind) < install_rank(page_work_[page_work_index_].kind));
   const PlanItem *item = nullptr;
   if (use_legacy)
     item = &plan_[index_];
@@ -631,6 +643,8 @@ void Updater::run_file()
     item = &active_page_plan_[page_item_index_];
   }
   const Error error = install_file(*item);
+  if (error == Error::None && item->kind == Kind::Animation)
+    stored_animation_ = true;
   if (error == Error::Cancelled)
   {
     cancel_install();
@@ -684,6 +698,9 @@ void Updater::finish_install()
     page_work_.clear();
   has_result_ = true;
   result_ = first_error_;
+  if (stored_animation_)
+    animation_installs_++;
+  stored_animation_ = false;
   phase_ = Phase::Idle;
   index_ = 0;
   page_work_index_ = 0;
@@ -791,6 +808,7 @@ Status Updater::status() const
   s.failed_files = failed_files_;
   s.firmware = firmware_version_;
   s.firmware_skipped = firmware_skipped_;
+  s.animation_installs = animation_installs_;
   const size_t files =
       (phase_ == Phase::Download ? plan_.size() - index_ + failed_.size() : plan_.size()) + page_pending_;
   s.files = (uint16_t)std::min<size_t>(files, UINT16_MAX);

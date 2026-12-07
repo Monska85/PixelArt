@@ -556,8 +556,7 @@ template <typename ManifestType> std::vector<PlanItem> plan_entries(ManifestType
   std::vector<PlanItem> plan;
   plan.reserve(manifest.animations.size() + manifest.playlists.size() + manifest.schedules.size() +
                manifest.schedules_v2.size() + manifest.play.size()); // one block, never regrown
-  // A playlist finds its animations, a schedule its playlists, and a play file its schedule or playlists.
-  for (Kind kind : {Kind::Animation, Kind::Playlist, Kind::Schedule, Kind::ScheduleV2, Kind::Play})
+  for (Kind kind : INSTALL_ORDER)
     for (auto &entry : kind == Kind::Animation    ? manifest.animations
                        : kind == Kind::Playlist   ? manifest.playlists
                        : kind == Kind::Schedule   ? manifest.schedules
