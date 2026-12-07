@@ -266,7 +266,7 @@ bool Loader::reserve_storage(JsonObjectConst root)
                           names * NAME_ENTRY_BYTES + point_keys;
     if (heap.largest < largest + HEAP_BLOCK_OVERHEAD || heap.free < needed + LOAD_HEAP_RESERVE)
     {
-      error("out_of_memory", "",
+      error(OUT_OF_MEMORY_CODE, "",
             "not enough free memory to load the animation: it needs about " + std::to_string(needed) + " bytes, and " +
                 std::to_string(heap.free) + " are free");
       return false;

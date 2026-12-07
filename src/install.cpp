@@ -56,15 +56,6 @@ pixelart::HeapInfo engine_heap()
   return {now.free, now.largest, platform_measures()};
 }
 
-// Whether a failed load ran out of memory, in the parse or in the animation's storage: the file may be fine.
-bool ran_out_of_memory(const std::vector<pixelart::Diagnostic> &diagnostics)
-{
-  for (const pixelart::Diagnostic &d : diagnostics)
-    if (d.severity == pixelart::Severity::Error && d.code == "out_of_memory")
-      return true;
-  return false;
-}
-
 } // namespace
 
 Memory memory() { return memory_probe(); }
@@ -182,7 +173,7 @@ Result validate(Kind kind, const std::string &path, std::vector<pixelart::Diagno
   }
   if (valid)
     return Result::Ok;
-  return ran_out_of_memory(diagnostics) ? Result::OutOfMemory : Result::Invalid;
+  return pixelart::ran_out_of_memory(diagnostics) ? Result::OutOfMemory : Result::Invalid;
 }
 
 Result check(Kind kind, const std::string &path, size_t expected_size, std::vector<pixelart::Diagnostic> &diagnostics,

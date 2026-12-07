@@ -103,6 +103,9 @@ size_t open_writers();
 // Unreadable after it has filled the buffer), to test the callers' fallbacks.
 // ReadResult::Ok turns the failure off.
 void set_read_all_failure(ReadResult result);
+// Makes storage::read of `path` alone fail with OutOfMemory, to test one file short of memory among others. An
+// empty path turns the failure off.
+void set_out_of_memory_reads_of(const std::string &path);
 #endif
 
 // Reads a file piece by piece, without holding it in memory.

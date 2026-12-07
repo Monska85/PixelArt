@@ -74,6 +74,7 @@ struct TempData
     storage::set_capacity(storage::DEFAULT_CAPACITY);
     storage::set_fail_writes(false);
     storage::set_read_all_failure(storage::ReadResult::Ok);
+    storage::set_out_of_memory_reads_of("");
     install::set_memory_probe(nullptr);
     install::sim_set_platform_memory(nullptr);
     pixelart::set_heap_probe(nullptr);

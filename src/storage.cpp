@@ -353,13 +353,19 @@ namespace storage
 namespace
 {
 ReadResult read_all_failure = ReadResult::Ok;
+std::string out_of_memory_path;
 } // namespace
 
 void set_read_all_failure(ReadResult result) { read_all_failure = result; }
+void set_out_of_memory_reads_of(const std::string &path) { out_of_memory_path = path; }
 #endif
 
 ReadResult read(const std::string &path, Buffer &out, size_t max_size)
 {
+#ifdef PIXELART_SIM
+  if (!out_of_memory_path.empty() && path == out_of_memory_path)
+    return ReadResult::OutOfMemory;
+#endif
   Reader file;
   ReadResult opened = file.open(path);
   return opened == ReadResult::Ok ? file.read_all(out, max_size) : opened;

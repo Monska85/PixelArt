@@ -30,7 +30,6 @@ constexpr uint32_t NO_ANIMATIONS_MS = 2000;
 constexpr uint32_t BUSY_RETRY_MS = 200;
 // How long a playlist that played nothing for lack of memory is left out of the choice before it is tried again.
 constexpr uint64_t MEMORY_RETRY_US = 60 * 1000000ULL;
-const char *OUT_OF_MEMORY_CODE = "out_of_memory";
 // Distinct problems remembered by report_once; beyond this they are not
 // printed again, so the memory used stays bounded.
 constexpr size_t MAX_REPORTED = 64;
@@ -66,6 +65,7 @@ struct Place
   bool restart_list = false; // a playlist was stored or deleted: the list starts again
   size_t index = 0;          // the playlist of `applied` the player is at, at most its size
   int current = -1;          // the playlist of `applied` that plays, -1 before one starts
+  size_t item = 0;           // the item of that playlist that plays next
   bool pass_played = false;  // an animation of the list played in this pass
 
   void reset() { *this = Place(); }
@@ -89,6 +89,13 @@ void skip(const std::string &id)
 std::vector<std::string> memory_skipped;
 uint64_t memory_retry_us = 0; // when memory_skipped is tried again
 
+// A memory retry leaves the list that plays for the playlists it tries again. When they play nothing again and the
+// board falls back to the list it left, the list goes on from its place instead of starting again.
+bool memory_retried = false; // the newest choice comes from a memory retry: the next new list may leave `resume`
+bool resume_saved = false;   // `resume` holds the list a memory retry left and the place it was at
+Choice resume;
+Place resume_place;
+
 void skip_for_memory(const std::string &id)
 {
   if (memory_skipped.empty())
@@ -103,11 +110,14 @@ bool is_skipped(const std::string &id)
          std::find(memory_skipped.begin(), memory_skipped.end(), id) != memory_skipped.end();
 }
 
-// An event: every skipped playlist is tried again at the next choice.
+// An event: every skipped playlist is tried again at the next choice, and a list left by a memory retry starts
+// again from its first playlist, as every new list does.
 void clear_skipped()
 {
   skipped.clear();
   memory_skipped.clear();
+  memory_retried = false;
+  resume_saved = false;
 }
 
 // Deadline of the frame being waited for. Each frame's deadline follows the
@@ -231,16 +241,6 @@ bool is_busy(const std::vector<pixelart::Diagnostic> &diagnostics)
   return !diagnostics.empty() && diagnostics.front().code == BUSY_CODE;
 }
 
-// Whether a load failed for lack of free memory, to read or parse the file or to keep the animation: the file may
-// load at another moment.
-bool ran_out_of_memory(const std::vector<pixelart::Diagnostic> &diagnostics)
-{
-  for (const pixelart::Diagnostic &d : diagnostics)
-    if (d.severity == pixelart::Severity::Error && d.code == OUT_OF_MEMORY_CODE)
-      return true;
-  return false;
-}
-
 // Reads a file for the engine, turning read failures into diagnostics.
 bool read_for_engine(const std::string &file, size_t max_size, storage::Buffer &buffer,
                      std::vector<pixelart::Diagnostic> &diagnostics)
@@ -258,7 +258,7 @@ bool read_for_engine(const std::string &file, size_t max_size, storage::Buffer &
     return false;
   case storage::ReadResult::OutOfMemory:
     diagnostics.push_back(
-        {pixelart::Severity::Error, OUT_OF_MEMORY_CODE, "", "not enough free memory to read the file"});
+        {pixelart::Severity::Error, pixelart::OUT_OF_MEMORY_CODE, "", "not enough free memory to read the file"});
     return false;
   case storage::ReadResult::Unreadable:
     diagnostics.push_back({pixelart::Severity::Error, "unreadable", "", "the file exists but could not be read"});
@@ -416,6 +416,7 @@ void notice_memory_retry()
   {
     memory_skipped.clear();
     choose_again = true;
+    memory_retried = true;
   }
 }
 
@@ -470,8 +471,9 @@ const char *play_mode_name(pixelart::PlayMode mode)
   return settings::PLAY_AUTO;
 }
 
-// Whether a playlist is valid and has an item whose animation is stored. `busy` when an update holds the memory.
-bool playlist_playable(const std::string &id, bool &busy, task_sync::Wait wait)
+// Whether a playlist is valid and has an item whose animation is stored. `busy` when an update holds the memory,
+// `out_of_memory` when the board lacked the memory to read or parse the playlist.
+bool playlist_playable(const std::string &id, bool &busy, bool &out_of_memory, task_sync::Wait wait)
 {
   pixelart::Playlist playlist;
   std::vector<pixelart::Diagnostic> diagnostics;
@@ -479,6 +481,8 @@ bool playlist_playable(const std::string &id, bool &busy, task_sync::Wait wait)
   {
     if (load_failed_busy(playlist_file(id), diagnostics))
       busy = true;
+    else
+      out_of_memory = pixelart::ran_out_of_memory(diagnostics);
     return false;
   }
   for (const pixelart::PlaylistItem &item : playlist.items())
@@ -518,7 +522,10 @@ bool make_choice(task_sync::Wait wait = task_sync::Wait::Limited)
     for (const auto &known : seen)
       if (known.first == id)
         return known.second;
-    const bool ok = !busy && !is_skipped(id) && playlist_playable(id, busy, wait);
+    bool out_of_memory = false;
+    const bool ok = !busy && !is_skipped(id) && playlist_playable(id, busy, out_of_memory, wait);
+    if (out_of_memory)
+      skip_for_memory(id); // left out of the choice until its retry, as when it plays nothing for lack of memory
     seen.emplace_back(id, ok);
     return ok;
   };
@@ -657,7 +664,7 @@ AnimationOutcome play_animation(const std::string &id, uint16_t times)
       return AnimationOutcome::Played;
     }
     report_once(animation_file(id), diagnostics);
-    return ran_out_of_memory(diagnostics) ? AnimationOutcome::OutOfMemory : AnimationOutcome::Failed;
+    return pixelart::ran_out_of_memory(diagnostics) ? AnimationOutcome::OutOfMemory : AnimationOutcome::Failed;
   }
 
   pixelart::Frame &frame = frame_buffer();
@@ -798,12 +805,15 @@ PlaylistOutcome play_playlist(const std::string &id)
   {
     if (load_failed_busy(playlist_file(id), diagnostics))
       return PlaylistOutcome::Busy;
-    return ran_out_of_memory(diagnostics) ? PlaylistOutcome::OutOfMemory : PlaylistOutcome::Skipped;
+    return pixelart::ran_out_of_memory(diagnostics) ? PlaylistOutcome::OutOfMemory : PlaylistOutcome::Skipped;
   }
   place.current = (int)place.index;
-  bool played = false, out_of_memory = false;
-  for (const pixelart::PlaylistItem &item : playlist.items())
+  // A place restored after a memory retry goes on with the next item: the items before it played.
+  bool played = place.item > 0, out_of_memory = false;
+  const std::vector<pixelart::PlaylistItem> &items = playlist.items();
+  while (place.item < items.size())
   {
+    const pixelart::PlaylistItem &item = items[place.item++];
     switch (play_animation(item.animation, item.repeat))
     {
     case AnimationOutcome::Played:
@@ -818,9 +828,30 @@ PlaylistOutcome play_playlist(const std::string &id)
     if (leave_list)
       return PlaylistOutcome::Left;
   }
+  place.item = 0;
   if (played)
     return PlaylistOutcome::Played;
   return out_of_memory ? PlaylistOutcome::OutOfMemory : PlaylistOutcome::Skipped;
+}
+
+// The place in `newest`, which is a new list for the player, or a list to start again. A list that a memory retry
+// left is saved with its place. When the playlists retried play nothing and the board falls back to that list, it
+// goes on from that place, so the fallback is not started again once a minute while they do not fit.
+void choose_place()
+{
+  if (resume_saved && !place.restart_list && same_list(newest, resume))
+  {
+    place = resume_place;
+    resume_saved = false;
+    return;
+  }
+  resume_saved = memory_retried && applied.made && !place.restart_list;
+  if (resume_saved)
+  {
+    resume = applied;
+    resume_place = place;
+  }
+  place.reset();
 }
 
 } // namespace
@@ -847,7 +878,8 @@ void play_from_storage()
       return;
     }
     if (!applied.made || place.restart_list || !same_list(newest, applied))
-      place.reset();
+      choose_place();
+    memory_retried = false;
     applied = newest; // the same list keeps its position
     if (applied.play.playing < 0)
     {
@@ -856,13 +888,14 @@ void play_from_storage()
       return;
     }
 
-    for (; place.index < applied.play.playlists.size(); place.index++)
+    for (; place.index < applied.play.playlists.size(); place.index++, place.item = 0)
     {
       const std::string id = applied.play.playlists[place.index];
       switch (play_playlist(id))
       {
       case PlaylistOutcome::Played:
         place.pass_played = true;
+        resume_saved = false; // the list plays: a later fallback starts its list again
         break;
       case PlaylistOutcome::Skipped:
         skip(id); // skipped until the next event
@@ -875,6 +908,7 @@ void play_from_storage()
         wait(BUSY_RETRY_MS); // the next pass reads the playlist again
         return;
       case PlaylistOutcome::Left:
+        resume_saved = false;
         return;
       }
     }

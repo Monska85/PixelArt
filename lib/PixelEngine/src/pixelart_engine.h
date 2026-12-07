@@ -110,6 +110,19 @@ struct Diagnostic
   std::string message;
 };
 
+// The error of a load that lacked free memory, to read or parse the file or to keep what it holds: the file may
+// load at another moment.
+constexpr char OUT_OF_MEMORY_CODE[] = "out_of_memory";
+
+// Whether a failed load reported OUT_OF_MEMORY_CODE among its errors.
+inline bool ran_out_of_memory(const std::vector<Diagnostic> &diagnostics)
+{
+  for (const Diagnostic &d : diagnostics)
+    if (d.severity == Severity::Error && d.code == OUT_OF_MEMORY_CODE)
+      return true;
+  return false;
+}
+
 // Color as 0xRRGGBB. 0 means off.
 using Rgb = uint32_t;
 
