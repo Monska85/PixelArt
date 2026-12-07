@@ -3,12 +3,15 @@
 import { describe, expect, it } from "vitest";
 import type { Entry } from "../src/protocol";
 import {
+  ANIMATION_RESERVE,
   BLOCK_SIZE,
   blocksOf,
   checkSpace,
   dedupe,
+  installOrder,
   planAgainstBoard,
   playlistAnimations,
+  reserveSpace,
   resolveAnimations,
   runSends,
   sendOrder,
@@ -135,6 +138,83 @@ describe("the order files are sent in", () => {
     expect(sendOrder(entries).map((e) => e.file.id)).toEqual(["a1", "s1", "default"]);
     const plan = planAgainstBoard([file("play", "default")], board([], [], [], [entry("default", 100, 1)]));
     expect(plan.map((e) => e.status)).toEqual(["identical"]);
+  });
+});
+
+describe("the order of an install", () => {
+  it("installs schedules, playlists and the play file before the animations, each kind in the order given", () => {
+    const entries = [
+      file("animation", "a2"),
+      file("play", "default"),
+      file("playlist", "p1"),
+      file("schedule", "s1"),
+      file("animation", "a1"),
+      file("schedule_v2", "t1"),
+      file("playlist", "p2"),
+    ].map((f) => ({ file: f }));
+    expect(installOrder(entries).map((e) => `${e.file.kind}/${e.file.id}`)).toEqual([
+      "schedule_v2/t1",
+      "schedule/s1",
+      "playlist/p1",
+      "playlist/p2",
+      "play/default",
+      "animation/a2",
+      "animation/a1",
+    ]);
+  });
+});
+
+describe("the animation reserve", () => {
+  const entries = (...files: Array<[QueueFile, Entry | null]>): PlanEntry[] =>
+    files.map(([f, stored]) => ({ file: f, status: stored ? "different" : "missing", stored }));
+  const ids = (list: PlanEntry[]): string[] => list.map((e) => e.file.id);
+
+  it("is 32 KiB, eight blocks", () => {
+    expect(ANIMATION_RESERVE).toBe(32768);
+    expect(ANIMATION_RESERVE / BLOCK_SIZE).toBe(8);
+  });
+
+  it("skips an animation that would leave less than the reserve free, and goes on with the next ones", () => {
+    // 40,960 free: a (one block) leaves 36,864; b (two blocks) would leave 28,672 and is skipped; c (one block) leaves 32,768.
+    const sends = entries(
+      [file("animation", "a", 100), null],
+      [file("animation", "b", 5000), null],
+      [file("animation", "c", 4096), null],
+    );
+    const result = reserveSpace(sends, { total: 49152, used: 8192 });
+    expect(ids(result.sends)).toEqual(["a", "c"]);
+    expect(ids(result.noSpace)).toEqual(["b"]);
+  });
+
+  it("asks the other files only for their own blocks", () => {
+    // 8,192 free: the playlist and the schedule fit in their own blocks, the animation does not leave the reserve.
+    const sends = entries(
+      [file("schedule", "s", 100), null],
+      [file("playlist", "p", 100), null],
+      [file("animation", "a", 100), null],
+    );
+    const result = reserveSpace(sends, { total: 16384, used: 8192 });
+    expect(ids(result.sends)).toEqual(["s", "p"]);
+    expect(ids(result.noSpace)).toEqual(["a"]);
+  });
+
+  it("counts what the files before take, and what a replaced animation gives back", () => {
+    // 36,864 free. The playlist takes one block: the animation would then leave 28,672.
+    const after = entries([file("playlist", "p", 100), null], [file("animation", "a", 100), null]);
+    expect(ids(reserveSpace(after, { total: 45056, used: 8192 }).noSpace)).toEqual(["a"]);
+    // 32,768 free: a new animation would leave 28,672, a replaced one of the same size leaves 32,768.
+    const added = entries([file("animation", "b", 4096), null]);
+    expect(ids(reserveSpace(added, { total: 45056, used: 12288 }).noSpace)).toEqual(["b"]);
+    const replaced = entries([file("animation", "a", 4096), entry("a", 4096, 9)]);
+    expect(ids(reserveSpace(replaced, { total: 45056, used: 12288 }).sends)).toEqual(["a"]);
+    // It must still fit next to its old copy, however much the old copy gives back.
+    const big = entries([file("animation", "a", 4096), entry("a", 65536, 9)]);
+    expect(ids(reserveSpace(big, { total: 65536, used: 65536 }).noSpace)).toEqual(["a"]);
+  });
+
+  it("keeps every file when the board reports no storage", () => {
+    const sends = entries([file("animation", "a", 99999), null]);
+    expect(reserveSpace(sends, null)).toEqual({ sends, noSpace: [] });
   });
 });
 

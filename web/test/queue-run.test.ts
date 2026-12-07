@@ -6,7 +6,7 @@ import type { QueueFile } from "../src/queue/plan";
 import { runQueue, type Notice, type RunDeps, type RunResult } from "../src/queue/run";
 import type { Manifest } from "../src/release/manifest";
 import { shownError, toShownError } from "../src/ui/errors";
-import { refusalProblem } from "../src/ui/queue/summary";
+import { refusalProblem, summaryReport } from "../src/ui/queue/summary";
 import { sendQueue } from "../src/ui/upload";
 import { FakeBoard } from "./fakeBoard";
 import { text } from "./helpers";
@@ -255,6 +255,63 @@ describe("running the queue", () => {
     });
   });
 
+  describe("an install", () => {
+    const install = (extra: Partial<RunDeps> = {}): RunDeps => ({ ...deps, install: true, ...extra });
+    // 40,960 free: the playlist (one block) leaves 36,864, one animation of one block leaves the 32 KiB reserve.
+    const tight = { total: 49152, used: 8192 };
+    const queue = async (): Promise<QueueFile[]> => [
+      await file("animation", "a", animation("A")),
+      await file("animation", "b", animation("B")),
+      await file("animation", "c", animation("C")),
+      await file("playlist", "p", playlist("a")),
+    ];
+
+    it("sends the playlists before the animations", async () => {
+      const summary = summaryOf(await runQueue(install(), await queue()));
+      expect(begins()).toEqual(["playlist/p", "animation/a", "animation/b", "animation/c"]);
+      expect(summary.skipped).toEqual([]);
+    });
+
+    it("skips the animations that would leave less than 32 KiB free and sends the rest", async () => {
+      board.storage = tight;
+      const summary = summaryOf(await runQueue(install(), await queue()));
+      expect(begins()).toEqual(["playlist/p", "animation/a"]);
+      expect(summary.skipped.map((s) => `${s.file.id} ${s.reason}`)).toEqual(["b no_space", "c no_space"]);
+    });
+
+    it("asks before it starts when some animations will not fit, and sends nothing on Cancel", async () => {
+      board.storage = tight;
+      const noSpace = vi.fn().mockResolvedValue(false);
+      const result = await runQueue(install({ ask: { differing, missing, noSpace } }), await queue());
+      expect(result).toEqual({ status: "cancelled" });
+      expect(noSpace.mock.calls[0]?.[0].map((e: { file: QueueFile }) => e.file.id)).toEqual(["b", "c"]);
+      expect(begins()).toEqual([]);
+
+      noSpace.mockResolvedValue(true);
+      summaryOf(await runQueue(install({ ask: { differing, missing, noSpace } }), await queue()));
+      expect(begins()).toEqual(["playlist/p", "animation/a"]);
+    });
+
+    it("does not ask when everything fits", async () => {
+      const noSpace = vi.fn().mockResolvedValue(false);
+      summaryOf(await runQueue(install({ ask: { differing, missing, noSpace } }), await queue()));
+      expect(noSpace).not.toHaveBeenCalled();
+    });
+
+    it("still refuses before sending anything when the playlists themselves do not fit", async () => {
+      board.storage = { total: 8192, used: 8192 };
+      const result = await runQueue(install(), await queue());
+      expect(result).toMatchObject({ status: "refused", refusal: { reason: "no_space" } });
+      expect(begins()).toEqual([]);
+    });
+
+    it("keeps no reserve for an upload that is not an install", async () => {
+      board.storage = tight;
+      summaryOf(await runQueue(deps, await queue()));
+      expect(begins()).toEqual(["animation/a", "animation/b", "animation/c", "playlist/p"]);
+    });
+  });
+
   it("returns the summary of a send that failed or was cancelled, not a refusal", async () => {
     board.override = (r) => (r.cmd === "put_end" ? { ok: false, error: "storage_error" } : undefined);
     const summary = summaryOf(await runQueue(deps, [await file("animation", "a", animation("A"))]));
@@ -276,5 +333,78 @@ describe("shown errors", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("the summary of an install", () => {
+  const queued = (kind: QueueFile["kind"], id: string): QueueFile => ({
+    kind,
+    id,
+    bytes: new Uint8Array(10),
+    sha256: "0".repeat(64),
+    origin: "the Library",
+  });
+  const notStored = (code: string, id: string) => ({
+    severity: "warning",
+    code,
+    where: "",
+    message: `"${id}" is not stored`,
+  });
+
+  it("lists the animations that did not fit as skipped for lack of space, in an alert that is not an info", () => {
+    const report = summaryReport(
+      {
+        uploaded: [
+          { file: queued("playlist", "p"), warnings: [] },
+          { file: queued("animation", "a"), warnings: [] },
+        ],
+        skipped: [{ file: queued("animation", "b"), reason: "no_space" }],
+        failed: null,
+        notAttempted: [],
+        cancelled: false,
+      },
+      "Installed",
+    );
+    expect(report.toast.description).toBe("1 animation did not fit.");
+    expect(report.detail?.lines).toContain("Skipped, not enough free space: b");
+    expect(report.detail?.failed).toBe(true);
+  });
+
+  it("says why nothing was installed when no animation fits", () => {
+    const report = summaryReport(
+      {
+        uploaded: [],
+        skipped: [{ file: queued("animation", "b"), reason: "no_space" }],
+        failed: null,
+        notAttempted: [],
+        cancelled: false,
+      },
+      "Installed",
+    );
+    expect(report.toast).toMatchObject({
+      title: "Nothing to install",
+      description: "Not enough free space on the board.",
+    });
+  });
+
+  it("drops a warning about a file that the same queue stored afterwards, and keeps the others", () => {
+    const report = summaryReport(
+      {
+        uploaded: [
+          { file: queued("schedule", "s"), warnings: [notStored("unknown_playlist", "p")] },
+          {
+            file: queued("playlist", "p"),
+            warnings: [notStored("unknown_animation", "a"), notStored("unknown_animation", "gone")],
+          },
+          { file: queued("animation", "a"), warnings: [] },
+        ],
+        skipped: [],
+        failed: null,
+        notAttempted: [],
+        cancelled: false,
+      },
+      "Installed",
+    );
+    expect(report.warnings).toEqual([["p", [notStored("unknown_animation", "gone")]]]);
   });
 });

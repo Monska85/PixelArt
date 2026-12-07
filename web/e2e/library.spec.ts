@@ -187,11 +187,14 @@ test("installs everything that is missing, playlists and schedules too", async (
   await connectSimulator(page, simulator);
   await library(page).click();
   await page.getByRole("button", { name: "Install all" }).click();
-  // The simulator knows schedules: Everything counts the published schedule and installs it after the playlist.
+  // The simulator knows schedules: Everything counts the published schedule. The schedule and the playlist go first,
+  // then the animations, as the board's own updates install them.
   const everything = published.animations.length + published.playlists.length + published.schedules.length;
   await page.getByRole("menuitem", { name: `Everything (${everything})` }).click();
   await expect(toastWith(page, "Installed 2 animations, 1 playlist and 1 schedule")).toBeVisible();
-  await expect(summary(page)).toContainText(`Installed: ${SAME}, ${MISSING}, default, default`);
+  await expect(summary(page)).toContainText(`Installed: default, default, ${SAME}, ${MISSING}`);
+  // The playlist's warnings about the animations that came after it are not shown.
+  await expect(page.getByRole("status").filter({ hasText: "uploaded with warnings" })).toHaveCount(0);
   await expect(summary(page)).toContainText(`Skipped, the board has the same file: ${DIFFERENT}`);
   for (const id of [MISSING, SAME]) await expect(state(page, id)).toHaveText("Same");
   expect(existsSync(stored(simulator, "animations", MISSING))).toBe(true);
@@ -230,6 +233,45 @@ test("installs everything but the schedules on a board from before schedules", a
   for (const id of published.animations) expect(board.files.animation.has(id)).toBe(true);
   expect([...board.files.playlist.keys()]).toEqual(published.playlists);
   expect(board.requests.filter((request) => request.kind === "schedule")).toEqual([]);
+});
+
+test("Install all says which animations will not fit, installs the playlist first and skips them", async ({ page }) => {
+  const board = await scriptedBoard(page);
+  // The board stores the fixture animations that are not published, which the published playlist names too.
+  const fixtures = fileURLToPath(new URL("./board-files/animations", import.meta.url));
+  for (const name of readdirSync(fixtures)) {
+    const id = name.replace(/\.json$/, "");
+    if (!published.animations.includes(id)) board.files.animation.set(id, readFileSync(join(fixtures, name)));
+  }
+  // 40,960 bytes free: the playlist (one block) and one animation (one block) leave the 32 KiB reserve, no more.
+  board.storage = { total: 49152, used: 8192 };
+  await connectScripted(page, board);
+  await expect(page.getByTestId("connection-state")).toHaveText("Connected");
+  await library(page).click();
+  const everything = `Everything (${published.animations.length + published.playlists.length})`;
+  const [first, ...rest] = published.animations as [string, ...string[]];
+
+  await page.getByRole("button", { name: "Install all" }).click();
+  await page.getByRole("menuitem", { name: everything }).click();
+  const dialog = page.getByRole("dialog", { name: `${rest.length} animations will not fit on the board` });
+  await expect(dialog).toContainText("32.0 KB free for playlists and schedules");
+  await expect(dialog.getByTestId("not-fitting")).toHaveText(rest.join(""));
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  expect(board.requests.some((r) => r.cmd === "put_begin")).toBe(false);
+
+  await page.getByRole("button", { name: "Install all" }).click();
+  await page.getByRole("menuitem", { name: everything }).click();
+  await dialog.getByRole("button", { name: "Install the rest" }).click();
+  await expect(toastWith(page, "Installed 1 animation and 1 playlist")).toContainText(
+    `${rest.length} animations did not fit.`,
+  );
+  const detail = page.getByRole("alert").filter({ hasText: "Install summary" });
+  await expect(detail).toContainText(`Skipped, not enough free space: ${rest.join(", ")}`);
+  expect(board.requests.filter((r) => r.cmd === "put_begin").map((r) => `${r.kind}/${r.id}`)).toEqual([
+    "playlist/default",
+    `animation/${first}`,
+  ]);
+  for (const id of rest) expect(board.files.animation.has(id)).toBe(false);
 });
 
 test("refuses a download that does not match the manifest, by size or by SHA-256", async ({ page, simulator }) => {

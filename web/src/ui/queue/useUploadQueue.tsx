@@ -33,6 +33,10 @@ interface QueueOptions {
   replaceWithoutAsking?: boolean;
   /** The caller reports the outcome itself: no toast, no summary alert, no warnings alert, no refusal alert. */
   quiet?: boolean;
+  /** An install from the Library: install order, and the animation reserve. */
+  install?: boolean;
+  /** Ask before an install whose animations do not all fit. */
+  confirmSpace?: boolean;
 }
 
 interface Hook {
@@ -55,6 +59,7 @@ export interface UploadQueue {
   install: (
     items: Array<{ kind: PublishedKind; entry: Published }>,
     manifest: Manifest,
+    options?: { confirmSpace?: boolean },
   ) => Promise<QueueOutcome | null>;
   /** Files the caller already checked. */
   uploadPrepared: (files: QueueFile[], options?: QueueOptions) => Promise<QueueOutcome>;
@@ -75,7 +80,7 @@ export interface UploadQueue {
 export function useUploadQueue({ client, onProblem, onFinished }: Hook): UploadQueue {
   const [busy, setBusy] = useState(false);
   const uploading = useUploadRunning();
-  const { dialogs, askId, askDiffering, askMissing } = useUploadDialogs();
+  const { dialogs, askId, askDiffering, askMissing, askNoSpace } = useUploadDialogs();
 
   const refuse = (refusal: Refusal, quiet: boolean | undefined): QueueOutcome => {
     const shown = refusalProblem(refusal);
@@ -118,6 +123,7 @@ export function useUploadQueue({ client, onProblem, onFinished }: Hook): UploadQ
         ask: {
           differing: options.replaceWithoutAsking ? async () => "replace" : askDiffering,
           missing: options.acceptMissing ? async () => true : askMissing,
+          ...(options.confirmSpace && { noSpace: askNoSpace }),
         },
         notify: ({ context, code, message, error, diagnostics, warning }) =>
           onProblem(
@@ -131,6 +137,7 @@ export function useUploadQueue({ client, onProblem, onFinished }: Hook): UploadQ
         },
         send: (sends, skipped) => sendQueue(client, sends, skipped, reservation),
         manifest: options.manifest,
+        install: options.install,
       },
       input,
     );
@@ -250,6 +257,7 @@ export function useUploadQueue({ client, onProblem, onFinished }: Hook): UploadQ
   async function install(
     items: Array<{ kind: PublishedKind; entry: Published }>,
     manifest: Manifest,
+    { confirmSpace }: { confirmSpace?: boolean } = {},
   ): Promise<QueueOutcome | null> {
     return exclusive(false, async (client, reservation) => {
       const files: QueueFile[] = [];
@@ -273,7 +281,7 @@ export function useUploadQueue({ client, onProblem, onFinished }: Hook): UploadQ
         }
       }
       if (files.length === 0) return null;
-      return run(client, files, { manifest, verb: "Installed" }, reservation);
+      return run(client, files, { manifest, verb: "Installed", install: true, confirmSpace }, reservation);
     });
   }
 

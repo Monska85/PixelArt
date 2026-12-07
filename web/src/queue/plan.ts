@@ -159,6 +159,50 @@ export function sendOrder<T extends { file: QueueFile }>(entries: T[]): T[] {
   return [...of("animation"), ...of("playlist"), ...of("schedule"), ...of("schedule_v2"), ...of("play")];
 }
 
+/**
+ * The order of an install from the Library or after a first install, as the board's own updates install: format 2
+ * schedules, format 1 schedules, playlists, the play file, then the animations, each kind in the order given. The files
+ * that say what to play come before the animations, so a board that runs out of space still gets them. The play file
+ * comes after the schedules and playlists it names, not first as on the board, so a queue that stops on one of them
+ * sends no play file and Automatic changes only once they are stored.
+ */
+export function installOrder<T extends { file: QueueFile }>(entries: T[]): T[] {
+  const of = (kind: Kind): T[] => entries.filter((e) => e.file.kind === kind);
+  return [...of("schedule_v2"), ...of("schedule"), ...of("playlist"), ...of("play"), ...of("animation")];
+}
+
+/**
+ * The free space an installed animation must leave, as the board's own updates keep it: room for the largest playlist
+ * or schedule (16 KiB) next to its old copy while it is replaced, and the same again for a new one.
+ */
+export const ANIMATION_RESERVE = 32 * 1024;
+
+/**
+ * Plays the sends in order against the free space, in 4,096-byte blocks, and leaves out each animation that would leave
+ * less than ANIMATION_RESERVE free once stored (a replaced animation counts as giving its blocks back). The other files
+ * need only their own blocks, which checkSpace then checks. `storage` unknown means no reserve.
+ */
+export function reserveSpace(
+  sends: PlanEntry[],
+  storage: { total: number; used: number } | null,
+): { sends: PlanEntry[]; noSpace: PlanEntry[] } {
+  if (!storage) return { sends, noSpace: [] };
+  let left = Math.max(0, storage.total - storage.used);
+  const kept: PlanEntry[] = [];
+  const noSpace: PlanEntry[] = [];
+  for (const e of sends) {
+    const size = blocksOf(e.file.bytes.length);
+    const freed = e.stored ? blocksOf(e.stored.size) : 0;
+    if (e.file.kind === "animation" && (size > left || left - size + freed < ANIMATION_RESERVE)) {
+      noSpace.push(e);
+      continue;
+    }
+    kept.push(e);
+    left += freed - size;
+  }
+  return { sends: kept, noSpace };
+}
+
 export type SendOutcome =
   | { status: "done"; warnings: WireDiagnostic[] }
   | { status: "cancelled" }
@@ -167,8 +211,11 @@ export type SendOutcome =
 
 export interface QueueSummary {
   uploaded: Array<{ file: QueueFile; warnings: Extract<SendOutcome, { status: "done" }>["warnings"] }>;
-  /** Not sent because the board has the same file, or because the user kept the board's file. */
-  skipped: Array<{ file: QueueFile; reason: "identical" | "kept" }>;
+  /**
+   * Not sent because the board has the same file, because the user kept the board's file, or (`no_space`) because an
+   * installed animation would leave less than ANIMATION_RESERVE free.
+   */
+  skipped: Array<{ file: QueueFile; reason: "identical" | "kept" | "no_space" }>;
   failed: { file: QueueFile; error: unknown } | null;
   notAttempted: QueueFile[];
   cancelled: boolean;

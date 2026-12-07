@@ -101,11 +101,11 @@ describe("the play file after a first install", () => {
     return board;
   }
 
-  it("uploads it last, in the same queue, to a board that reports formats.play", async () => {
+  it("uploads it after the schedules and before the animations, in the same queue, to a board that reports formats.play", async () => {
     const board = modern();
     await install(await release(), board);
-    await vi.waitFor(() => expect(board.files.play.has("default")).toBe(true));
-    expect(begun(board)).toEqual(["animation", "schedule", "play"]);
+    await vi.waitFor(() => expect(board.files.animation.has("ball")).toBe(true));
+    expect(begun(board)).toEqual(["schedule", "play", "animation"]);
     expect(board.serverChoice).toEqual({ schedule: "seasons" });
     expect(board.requests.map((r) => r.cmd)).not.toContain("server_choice_set");
   });
@@ -116,7 +116,7 @@ describe("the play file after a first install", () => {
     await install(await release(), board);
     await vi.waitFor(() => expect(board.files.schedule.has("seasons")).toBe(true));
     await settle();
-    expect(begun(board)).toEqual(["animation", "schedule"]);
+    expect(begun(board)).toEqual(["schedule", "animation"]);
     expect(board.files.play.size).toBe(0);
   });
 

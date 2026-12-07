@@ -12,8 +12,10 @@ import type { Manifest, Published } from "../release/manifest";
 import {
   checkSpace,
   dedupe,
+  installOrder,
   planAgainstBoard,
   playlistAnimations,
+  reserveSpace,
   resolveAnimations,
   sendOrder,
   type PlanEntry,
@@ -57,6 +59,8 @@ export interface RunDeps {
   ask: {
     differing: (entries: PlanEntry[]) => Promise<DifferingChoice | null>;
     missing: (missing: Resolution["missing"]) => Promise<boolean>;
+    /** Animations of an install that will not fit: go on with the rest (true) or cancel. Absent: go on. */
+    noSpace?: (entries: PlanEntry[]) => Promise<boolean>;
   };
   notify: (notice: Notice) => void;
   /** The board's storage, read again now, or null when it does not say. */
@@ -69,6 +73,11 @@ export interface RunDeps {
    */
   manifest?: Manifest | null;
   download?: typeof downloadPublished;
+  /**
+   * An install from the Library or after a first install: the files go in installOrder, and an animation that would
+   * leave less than ANIMATION_RESERVE free is skipped instead of sent.
+   */
+  install?: boolean;
 }
 
 async function readBoard(client: BoardClient): Promise<StoredFiles> {
@@ -160,7 +169,7 @@ export async function runQueue(deps: RunDeps, input: QueueFile[]): Promise<RunRe
     else if (entry.status === "different" && choice === "keep") skipped.push({ file: entry.file, reason: "kept" });
     else sends.push(entry);
   }
-  const ordered = sendOrder(sends);
+  const ordered = deps.install ? installOrder(sends) : sendOrder(sends);
   if (ordered.length === 0)
     return {
       status: "summary",
@@ -173,11 +182,20 @@ export async function runQueue(deps: RunDeps, input: QueueFile[]): Promise<RunRe
   } catch (error) {
     return { status: "refused", refusal: { reason: "read_failed", error } };
   }
-  const space = checkSpace(ordered, storage);
+  const reserved = deps.install ? reserveSpace(ordered, storage) : { sends: ordered, noSpace: [] };
+  const space = checkSpace(reserved.sends, storage);
   if (space.short > 0) return { status: "refused", refusal: { reason: "no_space", space } };
+  for (const entry of reserved.noSpace) skipped.push({ file: entry.file, reason: "no_space" });
+  if (reserved.sends.length === 0)
+    return {
+      status: "summary",
+      summary: { uploaded: [], skipped, failed: null, notAttempted: [], cancelled: false },
+    };
+  if (reserved.noSpace.length > 0 && deps.ask.noSpace && !(await deps.ask.noSpace(reserved.noSpace)))
+    return { status: "cancelled" };
 
   try {
-    return { status: "summary", summary: await deps.send(ordered, skipped) };
+    return { status: "summary", summary: await deps.send(reserved.sends, skipped) };
   } catch (error) {
     return { status: "refused", refusal: { reason: "failed", error } };
   }

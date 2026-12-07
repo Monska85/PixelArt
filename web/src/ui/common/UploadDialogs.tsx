@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { isValidId } from "../../engine";
-import type { PlanEntry, Resolution } from "../../queue/plan";
+import { ANIMATION_RESERVE, type PlanEntry, type Resolution } from "../../queue/plan";
 import type { DifferingChoice } from "../../queue/run";
 import { Button } from "../components/button";
 import { Input } from "../components/input";
@@ -13,7 +13,8 @@ import { Field } from "./Field";
 type Prompt =
   | { type: "id"; intro: string; suggestion: string; resolve: (id: string | null) => void }
   | { type: "differing"; entries: PlanEntry[]; resolve: (choice: DifferingChoice | null) => void }
-  | { type: "missing"; missing: Resolution["missing"]; resolve: (go: boolean) => void };
+  | { type: "missing"; missing: Resolution["missing"]; resolve: (go: boolean) => void }
+  | { type: "noSpace"; entries: PlanEntry[]; resolve: (go: boolean) => void };
 
 export const ID_RULE = "Lowercase letters, digits, _ and -, starting with a letter or digit, at most 32 characters.";
 
@@ -106,6 +107,8 @@ export function useUploadDialogs(): {
   askDiffering: (entries: PlanEntry[]) => Promise<DifferingChoice | null>;
   /** Playlists whose animations are nowhere: upload them anyway (true) or cancel. */
   askMissing: (missing: Resolution["missing"]) => Promise<boolean>;
+  /** Animations of an install that will not fit: install the rest (true) or cancel. */
+  askNoSpace: (entries: PlanEntry[]) => Promise<boolean>;
 } {
   const [prompt, setPrompt] = useState<Prompt | null>(null);
   // Answers the open question as "no", for a question replaced by another or left behind by an unmounted view.
@@ -134,6 +137,9 @@ export function useUploadDialogs(): {
 
   const askMissing = (missing: Resolution["missing"]): Promise<boolean> =>
     ask<boolean>((resolve) => ({ type: "missing", missing, resolve }), false);
+
+  const askNoSpace = (entries: PlanEntry[]): Promise<boolean> =>
+    ask<boolean>((resolve) => ({ type: "noSpace", entries, resolve }), false);
 
   let dialogs: ReactNode = null;
   if (prompt?.type === "id")
@@ -167,5 +173,30 @@ export function useUploadDialogs(): {
         </ul>
       </ConfirmDialog>
     );
-  return { dialogs, askId, askDiffering, askMissing };
+  else if (prompt?.type === "noSpace")
+    dialogs = (
+      <ConfirmDialog
+        title={
+          prompt.entries.length === 1
+            ? "1 animation will not fit on the board"
+            : `${prompt.entries.length} animations will not fit on the board`
+        }
+        confirmLabel="Install the rest"
+        onCancel={() => prompt.resolve(false)}
+        onConfirm={() => prompt.resolve(true)}
+      >
+        <p>
+          Each animation must leave {formatSize(ANIMATION_RESERVE)} free for playlists and schedules. The schedules and
+          playlists go first, then the animations that fit. These are skipped:
+        </p>
+        <ul className="flex max-h-60 flex-col gap-1 overflow-y-auto" data-testid="not-fitting">
+          {prompt.entries.map(({ file }) => (
+            <li key={file.id}>
+              <code className="text-foreground">{file.id}</code>
+            </li>
+          ))}
+        </ul>
+      </ConfirmDialog>
+    );
+  return { dialogs, askId, askDiffering, askMissing, askNoSpace };
 }
