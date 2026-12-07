@@ -80,7 +80,13 @@ FILES_PARTITION = "spiffs"
 BLOCK_SIZE = 4096  # a LittleFS block: every stored file takes at least one
 POINTER_SIZE = 4  # a LittleFS block address, stored at the start of every block of a file after the first
 SUPERBLOCK_BLOCKS = 2
-DIRECTORY_BLOCKS = 2  # a LittleFS directory is a pair of blocks
+DIRECTORY_BLOCKS = 2  # a LittleFS folder is a chain of metadata pairs of two blocks each
+# The fewest entries a metadata pair holds, counted as BLOCK_SIZE / 256: a pair is a log of commits, LittleFS pads every
+# commit to the 256-byte program size (mklittlefs as PlatformIO runs it, -p 256, and the board), and a new file is at
+# least one commit, so a block takes 16 of them before it is compacted, and a pair whose compacted entries outgrow half
+# a block is split (littlefs DESIGN.md, metadata pairs, and lfs_dir_splittingcompact in lfs.c). mklittlefs 0.2.3 with
+# 4 KiB blocks fits about 24 to 30 entries in a pair for 150 to 2000 files of one folder.
+ENTRIES_PER_PAIR = 16
 
 
 class StrictLoader(yaml.SafeLoader):
@@ -720,10 +726,32 @@ def remove_stale_outputs(out, outputs):
     return removed
 
 
+def remove_other_paths(out, keep):
+    """Removes from <out> every file, link and folder that is not one of <keep> (paths relative to <out>) or does not
+    hold one, nested ones and files that are not JSON included, so that the image built from <out> holds exactly
+    <keep>. Returns how many files and links it removed."""
+    removed = 0
+    for folder, folders, names in os.walk(out, topdown=False):
+        base = Path(folder)
+        for name in names:
+            path = base / name
+            if path.relative_to(out).as_posix() not in keep:
+                path.unlink()
+                removed += 1
+        for name in folders:
+            path = base / name
+            if path.is_symlink():
+                path.unlink()
+                removed += 1
+            elif not any(path.iterdir()):
+                path.rmdir()
+    return removed
+
+
 def build(source, out, use_schema, default_set_only=False, partitions=PARTITIONS):
     """Builds <source> into <out> and checks that the default set fits the board's file partition. With
     default_set_only, <out> is the image a USB upload writes: the whole catalog when it fits the partition, with the
-    same count as the default set, else only the default set."""
+    same count as the default set, else only the default set, and nothing else, whatever <out> held before."""
     validators = {}
     play_validator = None
     if use_schema:
@@ -813,17 +841,26 @@ def build(source, out, use_schema, default_set_only=False, partitions=PARTITIONS
     removed = remove_stale_outputs(out, outputs)
     print(f"pixelart: wrote {written} files to {out}" + (f", removed {removed} stale" if removed else "")
           + (f", {errors} failed" if errors else ""))
+    try:
+        total = partition_size(partitions) // BLOCK_SIZE
+    except (OSError, ValueError) as e:
+        print(f"pixelart: {e}", file=sys.stderr)
+        return 1
+    if default_set_only:
+        others = remove_other_paths(out, outputs)
+        if others:
+            print(f"pixelart: removed {others} other files from {out}, which is the upload image")
     files = default_set(out)
     if default_set_only:
         catalog = sorted(outputs)
-        if fits_partition(out, catalog, partitions):
+        if blocks_needed(out, catalog) <= total:
             print(f"pixelart: the whole catalog ({len(catalog)} files) fits the board's file partition: "
                   f"{out} keeps it all")
         else:
-            pruned = remove_stale_outputs(out, set(files))
+            pruned = remove_other_paths(out, set(files))
             print(f"pixelart: the whole catalog ({len(catalog)} files) does not fit the board's file partition: "
                   f"{out} keeps only the {len(files)} files of the default set, {pruned} others removed")
-    full = check_default_set_space(out, files, partitions)
+    full = check_default_set_space(out, files, total)
     return 1 if errors or full else 0
 
 
@@ -852,8 +889,9 @@ def default_set(out):
     the schedule it names (format 1 and 2 copies), every playlist that schedule names in its entries, hour windows
     and fallback or that the play file names, the playlist default, and every animation of those playlists. Without
     a play file, or when the file it names is missing, the board follows its own rule: the schedule default if built,
-    else the playlist default, so both are counted. A named file that is not in <out> is skipped: the build warns
-    about it elsewhere. The rules are those of docs/format/playlist-v1.md#how-the-board-chooses-what-to-play, and the
+    else the playlist default, so both are counted. Without the playlist default, every animation of <out> is counted,
+    because the board plays them all when nothing else is playable. A named file that is not in <out> is skipped: the
+    build warns about it elsewhere. The rules are those of docs/format/playlist-v1.md#how-the-board-chooses-what-to-play, and the
     fields that name playlists are those of docs/format/schedule-v1.md, docs/format/schedule-v2.md and
     docs/format/play-v1.md: a new field there that names a playlist or a schedule must be followed here too."""
     files = set()
@@ -885,6 +923,9 @@ def default_set(out):
     for playlist in sorted(playlists):
         for animation in _ids([item.get("animation") for item in _dicts(add(f"playlists/{playlist}.json"), "items")]):
             add(f"animations/{animation}.json")
+    if "playlists/default.json" not in files:
+        for path in sorted((out / "animations").glob("*.json")):
+            add(f"animations/{path.name}")
     return sorted(files)
 
 
@@ -909,31 +950,28 @@ def file_blocks(size):
     return blocks
 
 
+def folder_pairs(entries):
+    """The metadata pairs of a LittleFS folder of <entries> entries, at least one (see ENTRIES_PER_PAIR)."""
+    return max(1, -(-entries // ENTRIES_PER_PAIR))
+
+
 def blocks_needed(out, files):
-    """The blocks the files take on the board, with a margin: the LittleFS superblock, a directory pair for the root
-    and for each folder, and the largest file again, because an installation keeps the new file next to the old."""
+    """The blocks the files take on the board, with a margin: the LittleFS superblock, the metadata pairs of the root
+    and of each folder, one more pair for every ENTRIES_PER_PAIR entries, and the largest file again, because an
+    installation keeps the new file next to the old."""
     sizes = [file_blocks((out / relative).stat().st_size) for relative in files]
-    folders = {relative.split("/")[0] for relative in files}
-    margin = SUPERBLOCK_BLOCKS + DIRECTORY_BLOCKS * (1 + len(folders)) + max(sizes, default=0)
+    folders = {}
+    for relative in files:
+        folder = relative.split("/")[0]
+        folders[folder] = folders.get(folder, 0) + 1
+    pairs = folder_pairs(len(folders)) + sum(folder_pairs(entries) for entries in folders.values())
+    margin = SUPERBLOCK_BLOCKS + DIRECTORY_BLOCKS * pairs + max(sizes, default=0)
     return sum(sizes) + margin
 
 
-def fits_partition(out, files, partitions=PARTITIONS):
-    """Whether <files> fit the board's file partition with the margin of blocks_needed; False when the partition
-    table cannot be read."""
-    try:
-        return blocks_needed(out, files) <= partition_size(partitions) // BLOCK_SIZE
-    except (OSError, ValueError):
-        return False
-
-
-def check_default_set_space(out, files, partitions=PARTITIONS):
-    """0 when the default set fits the board's file partition, else 1, with a message either way."""
-    try:
-        total = partition_size(partitions) // BLOCK_SIZE
-    except (OSError, ValueError) as e:
-        print(f"pixelart: {e}", file=sys.stderr)
-        return 1
+def check_default_set_space(out, files, total):
+    """0 when the default set fits the <total> blocks of the board's file partition, else 1, with a message either
+    way."""
     used = blocks_needed(out, files)
     kib = BLOCK_SIZE // 1024
     if used > total:
