@@ -85,6 +85,7 @@ jobs:
           - 'LICENSE-EXCEPTION'
           - 'Makefile'
           - 'justfile'
+          - 'partitions.csv'
           - 'platformio.ini'
           - 'requirements-ci.txt'
           - '.github/**'

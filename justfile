@@ -24,6 +24,7 @@ sim := ".pio/build/native/program"
 # The content a USB upload writes: only the default set, which the build keeps within the board's file partition.
 # PlatformIO's uploadfs reads it through PLATFORMIO_DATA_DIR; data/ keeps the full catalog.
 board_data := justfile_directory() / ".pio/data-board"
+uploadfs := 'PLATFORMIO_DATA_DIR="' + board_data + '" nice -n ' + nice + ' pio run -j ' + jobs + ' -t uploadfs'
 
 # List recipes
 default:
@@ -52,7 +53,7 @@ build-all:
 # Flash the firmware and the default set of this working tree's content (see board-data)
 upload board=board: board-data
     nice -n {{nice}} pio run -j {{jobs}} -e {{board}} -t upload
-    PLATFORMIO_DATA_DIR="{{board_data}}" nice -n {{nice}} pio run -j {{jobs}} -e {{board}} -t uploadfs
+    {{uploadfs}} -e {{board}}
 
 # Flash only the firmware, keeping the animations, playlists, schedules and the play file on the board
 upload-firmware board=board:
@@ -60,7 +61,7 @@ upload-firmware board=board:
 
 # Flash only the default set of the content (see board-data), keeping the firmware
 upload-content board=board: board-data
-    PLATFORMIO_DATA_DIR="{{board_data}}" nice -n {{nice}} pio run -j {{jobs}} -e {{board}} -t uploadfs
+    {{uploadfs}} -e {{board}}
 
 # Open the serial monitor
 monitor board=board:
@@ -73,7 +74,7 @@ flash board=board: (upload board)
 # Flash with the frame mirror on, then watch the matrix live in the terminal
 mirror board=board: board-data
     PLATFORMIO_BUILD_FLAGS=-DPIXELART_MIRROR nice -n {{nice}} pio run -j {{jobs}} -e {{board}} -t upload
-    PLATFORMIO_DATA_DIR="{{board_data}}" nice -n {{nice}} pio run -j {{jobs}} -e {{board}} -t uploadfs
+    {{uploadfs}} -e {{board}}
     pio device monitor -e {{board}}
 
 # Build the host simulator

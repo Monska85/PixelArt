@@ -844,8 +844,9 @@ def default_set(out):
     """The files of the built folder <out> that a board plays by default, as paths relative to <out>: the play file,
     the schedule it names (format 1 and 2 copies), every playlist that schedule names in its entries, hour windows
     and fallback or that the play file names, the playlist default, and every animation of those playlists. Without
-    a play file it follows the board's own rule: the schedule default if built, else the playlist default. A named
-    file that is not in <out> is skipped: the build warns about it elsewhere."""
+    a play file, or when the file it names is missing, the board follows its own rule: the schedule default if built,
+    else the playlist default, so both are counted. A named file that is not in <out> is skipped: the build warns
+    about it elsewhere."""
     files = set()
 
     def add(relative):
@@ -855,16 +856,14 @@ def default_set(out):
         return document
 
     playlists = {"default"}
-    schedule = None
+    schedules = ["default"]  # the board's own rule, also when the play file names something missing
     play = add("play/default.json")
     if play is not None:
-        choice = play["default"] if isinstance(play.get("default"), dict) else {}
+        choice = dict_of(play.get("default"))
         if isinstance(choice.get("schedule"), str) and ID_PATTERN.fullmatch(choice["schedule"]):
-            schedule = choice["schedule"]
+            schedules.insert(0, choice["schedule"])
         playlists.update(_ids(choice.get("playlists")))
-    elif (out / "schedules" / "default.json").is_file() or (out / "schedules-v2" / "default.json").is_file():
-        schedule = "default"
-    if schedule is not None:
+    for schedule in dict.fromkeys(schedules):  # add() skips a schedule that was not built
         for folder in ("schedules", "schedules-v2"):
             document = add(f"{folder}/{schedule}.json")
             if document is None:

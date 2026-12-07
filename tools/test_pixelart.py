@@ -1479,9 +1479,9 @@ class DefaultSetTest(unittest.TestCase):
             (source / "schedules" / f"{name}.yaml").write_text(text)
         if play is not None:
             (source / "play.yaml").write_text(play)
-        with contextlib.redirect_stdout(io.StringIO()) as printed, contextlib.redirect_stderr(io.StringIO()):
+        with contextlib.redirect_stdout(io.StringIO()) as printed, contextlib.redirect_stderr(io.StringIO()) as errors:
             code = pixelart.build(source, out, False, default_set_only)
-        self.assertEqual(code, 0, printed.getvalue())
+        self.assertEqual(code, 0, printed.getvalue() + errors.getvalue())
         return out
 
     def test_a_format_2_schedule_brings_its_entries_hour_windows_fallback_and_default(self):
@@ -1520,6 +1520,14 @@ class DefaultSetTest(unittest.TestCase):
     def test_a_missing_schedule_or_playlist_is_skipped(self):
         out = self.build("format: pixelart-play/1\ndefault: {schedule: ghost}\n", {}, {"rest": ["b"]})
         self.assertEqual(pixelart.default_set(out), ["play/default.json"])
+
+    def test_the_schedule_default_counts_too_because_the_board_falls_back_to_it(self):
+        out = self.build("format: pixelart-play/1\ndefault: {schedule: ghost}\n", {"default": self.V2},
+                         {"default": ["a"], "rest": ["b"], "morning": ["c"], "late": ["d"], "unused": ["e"]})
+        self.assertEqual(pixelart.default_set(out), [
+            "animations/a.json", "animations/b.json", "animations/c.json", "animations/d.json", "play/default.json",
+            "playlists/default.json", "playlists/late.json", "playlists/morning.json", "playlists/rest.json",
+            "schedules-v2/default.json", "schedules/default.json"])
 
     def test_the_default_set_option_keeps_only_the_default_set(self):
         out = self.build(None, {}, {"default": ["a"], "rest": ["b"]}, default_set_only=True)
