@@ -259,9 +259,11 @@ bool Loader::reserve_storage(JsonObjectConst root)
     const size_t blocks = 2 * c.sprites + 8;
     // Names: each palette entry, again in the set of the used ones while the loader runs, and each sprite.
     const size_t names = 2 * c.palette + c.sprites;
+    // The duplicate point check keeps one key per point of a sprite while everything else is alive, in one block.
+    const size_t point_keys = c.largest_points * sizeof(uint16_t) + HEAP_BLOCK_OVERHEAD;
     const size_t needed = refs + items + 2 * children + sprites + recolors + c.points * sizeof(Animation::Point) +
                           c.parts * sizeof(Animation::Part) + MAX_COLORS * sizeof(Rgb) + blocks * HEAP_BLOCK_OVERHEAD +
-                          names * NAME_ENTRY_BYTES;
+                          names * NAME_ENTRY_BYTES + point_keys;
     if (heap.largest < largest + HEAP_BLOCK_OVERHEAD || heap.free < needed + LOAD_HEAP_RESERVE)
     {
       error("out_of_memory", "",
@@ -482,7 +484,7 @@ bool Loader::add_points_budget(size_t count, const std::string &where)
 }
 
 // Sorts the positions instead of keeping a set, so the check needs 2 bytes
-// per point.
+// per point, which reserve_storage() counts for the largest sprite.
 void Loader::warn_duplicate_points(const Sprite &sprite, const std::string &where)
 {
   std::vector<uint16_t> keys;

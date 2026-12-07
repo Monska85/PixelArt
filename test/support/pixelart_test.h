@@ -206,14 +206,15 @@ struct AnimationTestAccess
 
   // The heap the loader's check asks for the storage counted in `c`, worked out by hand from what it stores: every
   // array, the item indexes twice (the animation's and the loader's temporary lists), the colors at their limit,
-  // the bookkeeping of two arrays per sprite and 8 more, and a name entry per palette entry, per used palette name
-  // and per sprite.
+  // the bookkeeping of two arrays per sprite and 8 more, a name entry per palette entry, per used palette name
+  // and per sprite, and the duplicate point check's 2 byte key per point of the largest sprite in one more block.
   static size_t needed(const StorageCounts &c)
   {
     return c.refs * sizeof(Animation::Ref) + c.items * sizeof(Animation::Item) + 2 * c.items * sizeof(uint32_t) +
            c.sprites * sizeof(Animation::Sprite) + c.recolors * sizeof(Animation::Recolor) +
            c.points * sizeof(Animation::Point) + c.parts * sizeof(Animation::Part) + MAX_COLORS * sizeof(Rgb) +
-           (2 * c.sprites + 8) * HEAP_BLOCK_OVERHEAD + (2 * c.palette + c.sprites) * NAME_ENTRY_BYTES;
+           (2 * c.sprites + 8) * HEAP_BLOCK_OVERHEAD + (2 * c.palette + c.sprites) * NAME_ENTRY_BYTES +
+           c.largest_points * sizeof(uint16_t) + HEAP_BLOCK_OVERHEAD;
   }
 
   // The largest array of that storage, which needs one free block.

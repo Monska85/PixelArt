@@ -339,7 +339,8 @@ void test_memory_check_boundaries_of_an_animation_with_many_sprites_and_colors()
   check_heap_boundaries(pixelart_test::many_sprites_animation(), counts);
 }
 
-// 4,096 points in one sprite: its points are the largest array.
+// 4,096 points in one sprite: its points are the largest array, and the duplicate point check needs 8,192 bytes of
+// keys in one more block next to them.
 void test_memory_check_boundaries_of_an_animation_with_many_points()
 {
   pixelart::StorageCounts counts;
