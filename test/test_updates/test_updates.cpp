@@ -1033,6 +1033,12 @@ static void settle(Updater &u, uint64_t now)
   TEST_ASSERT_EQUAL_UINT64_MESSAGE(0, u.busy() && u.wait_ms(now) == 0 ? 1 : 0, "still busy");
 }
 
+static void check(Updater &u, uint64_t now = 0)
+{
+  TEST_ASSERT_TRUE(u.request_check());
+  settle(u, now);
+}
+
 static void test_paged_check_and_install_retry_keep_the_authoritative_catalog()
 {
   FakeHost host;
@@ -1410,8 +1416,7 @@ static void test_an_animation_leaves_32_kib_free_and_the_other_files_need_only_t
   host.free_bytes = 32768 + 4095;
   Updater u(host);
   u.configure(config());
-  u.request_check();
-  settle(u, 0);
+  check(u);
   u.request_install();
   settle(u, 0);
   TEST_ASSERT_EQUAL(1, host.installed.size());
@@ -1427,8 +1432,7 @@ static void test_an_animation_leaves_32_kib_free_and_the_other_files_need_only_t
   small.free_bytes = 4096;
   Updater v(small);
   v.configure(config());
-  v.request_check();
-  settle(v, 0);
+  check(v);
   v.request_install();
   settle(v, 0);
   TEST_ASSERT_EQUAL(1, small.installed.size());
@@ -1440,8 +1444,7 @@ static void test_an_animation_leaves_32_kib_free_and_the_other_files_need_only_t
   exact.free_bytes = 32768 + 4096;
   Updater w(exact);
   w.configure(config());
-  w.request_check();
-  settle(w, 0);
+  check(w);
   w.request_install();
   settle(w, 0);
   TEST_ASSERT_EQUAL(1, exact.installed.size());
@@ -1455,8 +1458,7 @@ static void test_an_installation_that_stores_animations_counts_once_for_a_new_ch
   serve(host, {{"a", "A"}, {"b", "BB"}}, {{"p", "P"}});
   Updater u(host);
   u.configure(config());
-  TEST_ASSERT_TRUE(u.request_check());
-  settle(u, 0);
+  check(u);
   TEST_ASSERT_EQUAL(0, u.status().animation_installs); // a check stores nothing
   TEST_ASSERT_TRUE(u.request_install());
   u.tick(0); // starts
@@ -1472,8 +1474,7 @@ static void test_an_installation_that_stores_animations_counts_once_for_a_new_ch
   serve(playlist_only, {}, {{"p", "P"}});
   Updater v(playlist_only);
   v.configure(config());
-  v.request_check();
-  settle(v, 0);
+  check(v);
   v.request_install();
   settle(v, 0);
   TEST_ASSERT_EQUAL(1, playlist_only.installed.size());
@@ -1485,8 +1486,7 @@ static void test_an_installation_that_stores_animations_counts_once_for_a_new_ch
   failing.install_errors["a:a"] = Error::InvalidFile;
   Updater w(failing);
   w.configure(config());
-  w.request_check();
-  settle(w, 0);
+  check(w);
   w.request_install();
   settle(w, 0);
   TEST_ASSERT_EQUAL(0, failing.installed.size());
@@ -1733,12 +1733,6 @@ static Config firmware_config(bool automatic = false)
   c.firmware_manifest = PROJECT;
   c.timezone = "CET-1CEST,M3.5.0,M10.5.0/3";
   return c;
-}
-
-static void check(Updater &u, uint64_t now = 0)
-{
-  TEST_ASSERT_TRUE(u.request_check());
-  settle(u, now);
 }
 
 static void test_a_check_offers_the_firmware_for_this_board_when_it_is_newer()

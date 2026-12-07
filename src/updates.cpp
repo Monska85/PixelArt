@@ -6,6 +6,7 @@
 #include <updater.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cstring>
 #include <memory>
 
@@ -167,6 +168,8 @@ struct Shared
 };
 
 Shared shared;
+// Status::animation_installs as the update task last saw it, read by the loop task at every poll without the lock.
+std::atomic<uint32_t> animation_installs{0};
 // The installations that stored an animation and that the loop task has answered with a new choice.
 uint32_t chosen_installs = 0;
 std::unique_ptr<pixelart_update::Updater> updater;
@@ -252,6 +255,7 @@ uint64_t step()
     shared.minutes = minutes;
     shared.busy = busy || shared.check_requested || shared.install_requested || shared.firmware_requested;
   }
+  animation_installs.store(status.animation_installs, std::memory_order_release);
   return updater->wait_ms(now);
 }
 
@@ -324,11 +328,7 @@ Request request(Work work, bool force = false)
 // playlist stored before its animations was not playable when it arrived. An upload of an animation does not.
 void choose_after_installation()
 {
-  uint32_t installs;
-  {
-    Locked guard;
-    installs = shared.status.animation_installs;
-  }
+  const uint32_t installs = animation_installs.load(std::memory_order_acquire);
   if (installs == chosen_installs)
     return;
   chosen_installs = installs;
@@ -371,6 +371,7 @@ void begin(const settings::Values &values)
   host = &board_host;
 #endif
   updater.reset(new pixelart_update::Updater(*host));
+  animation_installs.store(0, std::memory_order_relaxed);
   chosen_installs = 0;
   Locked guard;
   shared = Shared();

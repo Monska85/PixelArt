@@ -365,7 +365,7 @@ Error Updater::read_content_pages(Manifest &manifest)
     for (PageEntry &page : manifest.pages[kind])
     {
       std::vector<FileEntry> entries;
-      if (Error e = load_page(page, static_cast<Kind>(kind), entries); e != Error::None)
+      if (Error e = load_page(page, install_kind, entries); e != Error::None)
         return e;
       if (total + entries.size() > MAX_PUBLISHED_FILES)
       {
@@ -389,7 +389,7 @@ Error Updater::read_content_pages(Manifest &manifest)
           return Error::OutOfMemory;
         seen[kind].push_back(entry.id);
         std::string stored;
-        if (!host_.stored_digest(static_cast<Kind>(kind), entry.id, stored) || stored != entry.sha256)
+        if (!host_.stored_digest(install_kind, entry.id, stored) || stored != entry.sha256)
         {
           pending |= uint32_t(1) << index;
           page_pending_++;
@@ -397,7 +397,7 @@ Error Updater::read_content_pages(Manifest &manifest)
         index++;
       }
       if (pending)
-        page_work_.push_back({static_cast<Kind>(kind), std::move(page), pending});
+        page_work_.push_back({install_kind, std::move(page), pending});
       total += entries.size();
     }
   }
@@ -575,7 +575,6 @@ void Updater::cancel_install()
     return;
   failed_.clear();
   first_error_ = Error::None;
-  stored_animation_ = false; // delete_all removes the files, and makes the board choose again itself
   index_ = 0;
   phase_ = Phase::Idle;
   after_install();
@@ -686,8 +685,9 @@ void Updater::finish_install()
   if (preserve_unattempted_)
   {
     plan_.erase(plan_.begin(), plan_.begin() + index_);
-    // plan_sync reserved all legacy entries: the remaining and failed entries cannot exceed that capacity.
-    plan_.insert(plan_.end(), std::make_move_iterator(failed_.begin()), std::make_move_iterator(failed_.end()));
+    // plan_sync reserved all legacy entries: the remaining and failed entries cannot exceed that capacity. The failed
+    // entries came earlier in the plan, so they go first and the retry keeps the install order.
+    plan_.insert(plan_.begin(), std::make_move_iterator(failed_.begin()), std::make_move_iterator(failed_.end()));
     preserve_unattempted_ = false;
   }
   else
@@ -700,7 +700,6 @@ void Updater::finish_install()
   result_ = first_error_;
   if (stored_animation_)
     animation_installs_++;
-  stored_animation_ = false;
   phase_ = Phase::Idle;
   index_ = 0;
   page_work_index_ = 0;

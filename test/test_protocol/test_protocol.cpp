@@ -835,6 +835,34 @@ static void test_an_uploaded_animation_does_not_make_the_board_choose_again()
   TEST_ASSERT_FALSE(choice_pending()); // only an update installation that stores animations chooses again
 }
 
+static void test_an_update_that_stores_an_animation_makes_the_board_choose_again()
+{
+  sim::reset();
+  TempData data("protocol");
+  data.write("playlists/default.json",
+             R"({"format":"pixelart-playlist/1","canvas":{"width":16,"height":16},"items":[{"animation":"dot"}]})");
+  firmware::sim_reset("");
+  setup();
+  start_settings(JsonVariantConst());
+  begin_player(); // the playlist has no animation yet: nothing to play
+  const std::string manifest =
+      R"({"format":"pixelart-manifest/1","version":"1.2.0","released":"2026-11-02","animations":[{"id":"dot",)"
+      R"("name":"Dot","version":1,"file":"animations/dot.json","size":)" +
+      std::to_string(DOT.size()) + R"(,"sha256":")" + sha256_hex(DOT) + R"("}],"playlists":[]})";
+  JsonDocument source;
+  source["files"]["manifest.json"] = manifest;
+  source["files"]["animations/dot.json"] = DOT;
+  start_update_source(source.as<JsonVariantConst>());
+  updates::poll();
+  TEST_ASSERT_FALSE(choice_pending());
+  Replies replies;
+  replies.send(request(1, R"("cmd":"update_check")")); // automatic mode installs what the check finds
+  reply_json(replies.pop(), "update_check");
+  run_updates();
+  TEST_ASSERT_TRUE(read_file(data.root / "animations/dot.json") == DOT);
+  TEST_ASSERT_TRUE(choice_pending()); // the playlist stored before its animation can play now
+}
+
 static void test_same_active_playlist_does_not_restart_playback()
 {
   sim::reset();
@@ -1690,6 +1718,7 @@ int main(int, char **)
   RUN_TEST(test_control_characters_are_escaped_in_replies);
   RUN_TEST(test_same_active_playlist_does_not_restart_playback);
   RUN_TEST(test_an_uploaded_animation_does_not_make_the_board_choose_again);
+  RUN_TEST(test_an_update_that_stores_an_animation_makes_the_board_choose_again);
   RUN_TEST(test_settings_set_is_all_or_nothing);
   RUN_TEST(test_settings_set_says_so_when_the_playlist_cannot_be_put_back);
   RUN_TEST(test_a_play_key_that_cannot_be_put_back_leaves_what_a_restart_reads);
