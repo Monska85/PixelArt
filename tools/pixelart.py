@@ -56,7 +56,10 @@ import json
 import os
 import re
 import secrets
+import shutil
+import subprocess
 import sys
+import tempfile
 import time
 import unicodedata
 import urllib.parse
@@ -87,6 +90,16 @@ DIRECTORY_BLOCKS = 2  # a LittleFS folder is a chain of metadata pairs of two bl
 # a block is split (littlefs DESIGN.md, metadata pairs, and lfs_dir_splittingcompact in lfs.c). mklittlefs 0.2.3 with
 # 4 KiB blocks fits about 24 to 30 entries in a pair for 150 to 2000 files of one folder.
 ENTRIES_PER_PAIR = 16
+PAGE_SIZE = 256  # the program size mklittlefs gets from PlatformIO (FS_PAGE) and the board's CONFIG_LITTLEFS_PAGE_SIZE
+# The longest file name, in bytes, of the image a USB upload writes: mklittlefs as PlatformIO ships it (tool-mklittlefs
+# 0.2.3) is built with LFS_NAME_MAX 32 and leaves out a longer name with an error but exit status 0. The board mounts
+# that image and keeps its limit, so an ID of 28 to 32 characters, valid in the formats, cannot be stored as <id>.json.
+NAME_MAX = 32
+# The folders of the board's file system that a build writes, the only ones it removes files from
+BOARD_FOLDERS = (*KINDS, "schedules-v2", "play")
+# The board's canvas (CANVAS_WIDTH and CANVAS_HEIGHT in lib/PixelEngine/src/pixelart_engine.h): the board skips a
+# playlist made for another one
+BOARD_CANVAS = {"width": 16, "height": 16}
 
 
 class StrictLoader(yaml.SafeLoader):
@@ -718,7 +731,7 @@ def remove_stale_outputs(out, outputs):
     file that is gone or failed, and anything else stored there, such as a file uploaded to the simulator. <out> is
     then exactly the build of the content. Returns how many files it removed."""
     removed = 0
-    for folder in (*KINDS, "schedules-v2", "play"):
+    for folder in BOARD_FOLDERS:
         for path in sorted((out / folder).glob("*.json")):
             if f"{folder}/{path.name}" not in outputs:
                 path.unlink()
@@ -726,32 +739,114 @@ def remove_stale_outputs(out, outputs):
     return removed
 
 
+def check_folders(source, out, image):
+    """The errors that keep the build from writing to <out>: an <out> that is <source>, holds it or is in it, and for
+    the upload <image> an <out> that holds anything but the board's folders (BOARD_FOLDERS) and the files directly in
+    them, the only things the build removes. Checked before the build writes or removes anything."""
+    source, out = source.resolve(), out.resolve()
+    if out == source or source.is_relative_to(out) or out.is_relative_to(source):
+        return [f"--out {out} is --source {source}, holds it or is in it: choose a folder apart from the sources"]
+    if not image or not out.exists():
+        return []
+    if not out.is_dir():
+        return [f"--out {out} is not a folder"]
+    foreign = []
+    for path in sorted(out.iterdir()):
+        if path.name not in BOARD_FOLDERS or path.is_symlink() or not path.is_dir():
+            foreign.append(path)
+            continue
+        foreign.extend(child for child in sorted(path.iterdir()) if child.is_dir())
+    if not foreign:
+        return []
+    listed = ", ".join(str(path.relative_to(out)) for path in foreign[:5]) + (", ..." if len(foreign) > 5 else "")
+    return [f"--out {out} holds {listed}, which the upload image does not: it may hold only the folders "
+            f"{', '.join(BOARD_FOLDERS)} and files directly in them. Nothing was removed: choose an empty or new "
+            "folder, or move these away"]
+
+
 def remove_other_paths(out, keep):
-    """Removes from <out> every file, link and folder that is not one of <keep> (paths relative to <out>) or does not
-    hold one, nested ones and files that are not JSON included, so that the image built from <out> holds exactly
-    <keep>. Returns how many files and links it removed."""
+    """Removes from the board's folders of <out> every file and link that is not one of <keep> (paths relative to
+    <out>), and the folders left empty, so that the image built from <out> holds exactly <keep>. check_folders()
+    has made sure that <out> holds nothing else. Returns how many files and links it removed."""
     removed = 0
-    for folder, folders, names in os.walk(out, topdown=False):
-        base = Path(folder)
-        for name in names:
-            path = base / name
-            if path.relative_to(out).as_posix() not in keep:
-                path.unlink()
+    for folder in BOARD_FOLDERS:
+        path = out / folder
+        if not path.is_dir():
+            continue
+        for child in sorted(path.iterdir()):
+            if f"{folder}/{child.name}" not in keep:
+                child.unlink()
                 removed += 1
-        for name in folders:
-            path = base / name
-            if path.is_symlink():
-                path.unlink()
-                removed += 1
-            elif not any(path.iterdir()):
-                path.rmdir()
+        if not any(path.iterdir()):
+            path.rmdir()
     return removed
+
+
+def long_names(files):
+    """The files of <files> (paths relative to the image) whose name is longer than NAME_MAX bytes."""
+    return [relative for relative in files if len(relative.rsplit("/", 1)[-1].encode("utf-8")) > NAME_MAX]
+
+
+def find_mklittlefs():
+    """The mklittlefs PlatformIO runs for uploadfs, or the one in PIXELART_MKLITTLEFS; None when there is none."""
+    named = os.environ.get("PIXELART_MKLITTLEFS")
+    if named:
+        return named
+    core = Path(os.environ.get("PLATFORMIO_CORE_DIR") or Path.home() / ".platformio")
+    for name in ("mklittlefs", "mklittlefs.exe"):
+        path = core / "packages" / "tool-mklittlefs" / name
+        if path.is_file():
+            return str(path)
+    return shutil.which("mklittlefs")
+
+
+def check_image(out, files, size):
+    """0 when mklittlefs, run as PlatformIO's uploadfs runs it, builds an image of <out> without an error and the
+    image holds every one of <files>, else 1 with the reason. Without mklittlefs, 0 with a note."""
+    tool = find_mklittlefs()
+    if tool is None:
+        print("pixelart: mklittlefs not found (PlatformIO's tool-mklittlefs), the image was not checked")
+        return 0
+    geometry = ["-s", str(size), "-p", str(PAGE_SIZE), "-b", str(BLOCK_SIZE)]
+    with tempfile.TemporaryDirectory() as folder:
+        image = str(Path(folder) / "image.bin")
+        try:
+            made = subprocess.run([tool, "-c", str(out), *geometry, image], capture_output=True, text=True)
+            listed = subprocess.run([tool, "-l", *geometry, image], capture_output=True, text=True)
+        except OSError as e:
+            print(f"pixelart: {tool}: {e}", file=sys.stderr)
+            return 1
+    output = (made.stdout + made.stderr).strip()
+    if made.returncode != 0 or re.search("error", output, re.IGNORECASE):
+        print(f"pixelart: mklittlefs could not build the image of {out} (status {made.returncode}):\n{output}",
+              file=sys.stderr)
+        return 1
+    stored = {fields[1].lstrip("/") for fields in (line.split("\t") for line in listed.stdout.splitlines())
+              if len(fields) >= 2 and fields[0] != "<dir>"}
+    missing = sorted(set(files) - stored)
+    if listed.returncode != 0 or missing:
+        print(f"pixelart: the image mklittlefs builds of {out} lacks {', '.join(missing) or 'its listing'}",
+              file=sys.stderr)
+        return 1
+    print(f"pixelart: mklittlefs builds the image with all {count(len(files), 'file')}")
+    return 0
+
+
+def count(number, noun):
+    """<number> <noun>, with an s when the number is not 1."""
+    return f"{number} {noun}{'' if number == 1 else 's'}"
 
 
 def build(source, out, use_schema, default_set_only=False, partitions=PARTITIONS):
     """Builds <source> into <out> and checks that the default set fits the board's file partition. With
     default_set_only, <out> is the image a USB upload writes: the whole catalog when it fits the partition, with the
-    same count as the default set, else only the default set, and nothing else, whatever <out> held before."""
+    same count as the default set, else only the default set, and nothing else: the build then refuses an <out> that
+    holds anything but the board's folders and their files (check_folders())."""
+    problems = check_folders(source, out, default_set_only)
+    for problem in problems:
+        print(f"pixelart: {problem}", file=sys.stderr)
+    if problems:
+        return 1
     validators = {}
     play_validator = None
     if use_schema:
@@ -839,29 +934,43 @@ def build(source, out, use_schema, default_set_only=False, partitions=PARTITIONS
     if wrote:
         outputs.add("play/default.json")
     removed = remove_stale_outputs(out, outputs)
-    print(f"pixelart: wrote {written} files to {out}" + (f", removed {removed} stale" if removed else "")
+    print(f"pixelart: wrote {count(written, 'file')} to {out}" + (f", removed {removed} stale" if removed else "")
           + (f", {errors} failed" if errors else ""))
     try:
         total = partition_size(partitions) // BLOCK_SIZE
     except (OSError, ValueError) as e:
         print(f"pixelart: {e}", file=sys.stderr)
         return 1
+    long = long_names(sorted(outputs))
+    if long:
+        severity = "error" if default_set_only else "warning"
+        print(f"pixelart: {severity}: {', '.join(long)}: a file name of the board is at most {NAME_MAX} bytes, so the "
+              f"image a USB upload writes cannot hold {'it' if len(long) == 1 else 'them'}: use an ID of at most "
+              f"{NAME_MAX - len('.json')} characters", file=sys.stderr)
+        if default_set_only:
+            return 1
     if default_set_only:
         others = remove_other_paths(out, outputs)
         if others:
-            print(f"pixelart: removed {others} other files from {out}, which is the upload image")
+            print(f"pixelart: removed {count(others, 'other file')} from {out}, which is the upload image")
     files = default_set(out)
+    image_failed = 0
     if default_set_only:
         catalog = sorted(outputs)
         if blocks_needed(out, catalog) <= total:
-            print(f"pixelart: the whole catalog ({len(catalog)} files) fits the board's file partition: "
+            kept = catalog
+            print(f"pixelart: the whole catalog ({count(len(catalog), 'file')}) fits the board's file partition: "
                   f"{out} keeps it all")
         else:
+            kept = files
             pruned = remove_other_paths(out, set(files))
-            print(f"pixelart: the whole catalog ({len(catalog)} files) does not fit the board's file partition: "
-                  f"{out} keeps only the {len(files)} files of the default set, {pruned} others removed")
+            print(f"pixelart: the whole catalog ({count(len(catalog), 'file')}) does not fit the board's file "
+                  f"partition: {out} keeps only the {count(len(files), 'file')} of the default set, {count(pruned, 'other')} "
+                  "removed")
+        if not errors:
+            image_failed = check_image(out, kept, total * BLOCK_SIZE)
     full = check_default_set_space(out, files, total)
-    return 1 if errors or full else 0
+    return 1 if errors or full or image_failed else 0
 
 
 # ---- default set: what a board plays by default, and the space it takes in the board's file partition ----
@@ -889,9 +998,9 @@ def default_set(out):
     the schedule it names (format 1 and 2 copies), every playlist that schedule names in its entries, hour windows
     and fallback or that the play file names, the playlist default, and every animation of those playlists. Without
     a play file, or when the file it names is missing, the board follows its own rule: the schedule default if built,
-    else the playlist default, so both are counted. Without the playlist default, every animation of <out> is counted,
-    because the board plays them all when nothing else is playable. A named file that is not in <out> is skipped: the
-    build warns about it elsewhere. The rules are those of docs/format/playlist-v1.md#how-the-board-chooses-what-to-play, and the
+    else the playlist default, so both are counted. When the board cannot play the playlist default (playable()),
+    every animation of <out> is counted, because the board plays them all when nothing else is playable. A named file
+    that is not in <out> is skipped: the build warns about it elsewhere. The rules are those of docs/format/playlist-v1.md#how-the-board-chooses-what-to-play, and the
     fields that name playlists are those of docs/format/schedule-v1.md, docs/format/schedule-v2.md and
     docs/format/play-v1.md: a new field there that names a playlist or a schedule must be followed here too."""
     files = set()
@@ -923,10 +1032,22 @@ def default_set(out):
     for playlist in sorted(playlists):
         for animation in _ids([item.get("animation") for item in _dicts(add(f"playlists/{playlist}.json"), "items")]):
             add(f"animations/{animation}.json")
-    if "playlists/default.json" not in files:
+    if not playable(out, "default"):
         for path in sorted((out / "animations").glob("*.json")):
             add(f"animations/{path.name}")
     return sorted(files)
+
+
+def playable(out, playlist):
+    """Whether the board can play the playlist <playlist> of the built folder <out>: it is built, has the board's canvas
+    and at least one enabled item whose animation is built (docs/format/playlist-v1.md#playlists-the-board-cannot-play).
+    The rest of the validation is the engine's, in `make validate`."""
+    document = _read_board_file(out / "playlists" / f"{playlist}.json")
+    if document is None or document.get("canvas") != BOARD_CANVAS:
+        return False
+    return any(item.get("enabled", True) is True and isinstance(item.get("animation"), str)
+               and ID_PATTERN.fullmatch(item["animation"]) and (out / "animations" / f"{item['animation']}.json").is_file()
+               for item in _dicts(document, "items"))
 
 
 def partition_size(path=PARTITIONS, name=FILES_PARTITION):
@@ -975,11 +1096,11 @@ def check_default_set_space(out, files, total):
     used = blocks_needed(out, files)
     kib = BLOCK_SIZE // 1024
     if used > total:
-        print(f"pixelart: the default set ({len(files)} files) needs {used * kib} KiB with the file system margin, more "
+        print(f"pixelart: the default set ({count(len(files), 'file')}) needs {used * kib} KiB with the file system margin, more "
               f"than the {total * kib} KiB of the board's file partition: {(used - total) * kib} KiB over. Take files "
               "out of what the play file, its schedule and the playlist default play", file=sys.stderr)
         return 1
-    print(f"pixelart: the default set ({len(files)} files) uses {used * kib} KiB of {total * kib} KiB, margin included")
+    print(f"pixelart: the default set ({count(len(files), 'file')}) uses {used * kib} KiB of {total * kib} KiB, margin included")
     return 0
 
 
@@ -2075,7 +2196,11 @@ def main():
     b = sub.add_parser("build", help="convert sources to the board's JSON files")
     b.add_argument("--source", type=Path, default=ROOT / "content",
                    help="folder with animations/, playlists/, schedules/ and play.yaml (default: content/)")
-    b.add_argument("--out", type=Path, default=ROOT / "data", help="output folder; its JSON files that no source produces are removed (default: data/)")
+    b.add_argument("--out", type=Path, default=ROOT / "data",
+                   help="output folder, apart from --source (default: data/). The JSON files of its folders "
+                        f"{', '.join(BOARD_FOLDERS)} that no source produces are removed. With --default-set, every "
+                        "file of those folders that the image does not hold is removed, and the build refuses a "
+                        "folder that holds anything else")
     b.add_argument("--schema", action="store_true", help="also check every file against the JSON Schemas")
     b.add_argument("--default-set", action="store_true",
                    help="build the image a USB upload writes to the board: the whole catalog when it fits the "
