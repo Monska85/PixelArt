@@ -502,7 +502,7 @@ The GitHub Actions workflow in `.github/workflows/ci.yml` runs on every pull req
 
 On a pull request, `check` and `web` run only when the pull request changes files they read, compared with its base branch:
 
-- **`check`** runs unless every changed file is in `web/` or is documentation or history: `docs/`, the Markdown files at the root of the repository, `certs/README.md`, `conformance/README.md` and `v0/`. It still runs when the pull request changes `web/src/ui/board/updates.ts`, which the tools tests read. A pull request that changes only content, such as `content/schedules/` or `content/play.yaml`, runs it.
+- **`check`** runs unless every changed file is in `web/` or is documentation or history: `docs/`, the Markdown files at the root of the repository, `certs/README.md`, `conformance/README.md` and `v0/`. It still runs when the pull request changes `web/src/ui/board/updates.ts` or `web/src/engine/types.ts`, which the tools tests read. A pull request that changes only content, such as `content/schedules/` or `content/play.yaml`, runs it.
 - **`web`** runs when the pull request changes `web/`, `content/` (`content/schedules/` and `content/play.yaml` included), `src/`, `lib/`, `include/`, `scripts/`, `conformance/`, `schema/`, `tools/`, `LICENSES/`, `LICENSE`, `LICENSE-EXCEPTION`, `Makefile`, `justfile`, `platformio.ini`, `requirements-ci.txt` or `.github/`.
 
 The `schema/**` and `conformance/**` filters include the format 2 schedule schema and its vectors. The `content/**` filter includes authored schedules, including format 2 sources. The firmware and web jobs already cover the new files through these filters.

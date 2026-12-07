@@ -124,7 +124,8 @@ MEMORY_BUDGET = 40 * 1024
 
 
 def json_nodes(document):
-    """Every value and every object key of a JSON document, the nodes of its text."""
+    """Every value and every object key of a JSON document, the nodes of its text. A parsed document keeps one copy of
+    a key written twice, which the engines count twice; the tools count the compact JSON they write, which has none."""
     nodes, pending = 0, [document]
     while pending:
         value = pending.pop()
@@ -137,36 +138,38 @@ def json_nodes(document):
     return nodes
 
 
-def _items(timeline, counts):
-    """Adds the timeline items and the `show` entries of a list of items, its loops included."""
+def _items(timeline):
+    """The timeline items and the `show` entries of a list of items, its loops included."""
+    items = refs = 0
     pending = [timeline]
     while pending:
         for item in pending.pop():
-            counts["items"] += 1
+            items += 1
             if not isinstance(item, dict):
                 continue
             if isinstance(item.get("steps"), list):
                 pending.append(item["steps"])
             if isinstance(item.get("show"), list):
-                counts["refs"] += len(item["show"])
+                refs += len(item["show"])
+    return items, refs
 
 
 def memory_cost(document):
     """The memory cost of an animation: its JSON nodes, `show` entries, timeline items and points, each by its
     weight. Counts what the document holds, so it is the cost the engine gives a valid animation."""
-    counts = {"items": 0, "refs": 0, "points": 0}
+    items = refs = points = 0
     if isinstance(document, dict):
         if isinstance(document.get("timeline"), list):
-            _items(document["timeline"], counts)
+            items, refs = _items(document["timeline"])
         sprites = document.get("sprites")
         for sprite in sprites.values() if isinstance(sprites, dict) else ():
-            points = sprite.get("points") if isinstance(sprite, dict) else None
-            if isinstance(points, list):
-                counts["points"] += len(points)
-            elif isinstance(points, dict):
-                counts["points"] += sum(len(group) for group in points.values() if isinstance(group, list))
-    return (COST_PER_NODE * json_nodes(document) + COST_PER_REF * counts["refs"] + COST_PER_ITEM * counts["items"]
-            + COST_PER_POINT * counts["points"])
+            value = sprite.get("points") if isinstance(sprite, dict) else None
+            if isinstance(value, list):
+                points += len(value)
+            elif isinstance(value, dict):
+                points += sum(len(group) for group in value.values() if isinstance(group, list))
+    return (COST_PER_NODE * json_nodes(document) + COST_PER_REF * refs + COST_PER_ITEM * items
+            + COST_PER_POINT * points)
 
 
 # ---- schedules: the validation and the winner rules of docs/format/schedule-v1.md ----
@@ -760,9 +763,10 @@ def build(source, out, use_schema):
                 if problems:
                     errors += 1
                     continue
-            if kind == "animations" and memory_cost(document) > MEMORY_BUDGET:
+            cost = memory_cost(document) if kind == "animations" else 0
+            if cost > MEMORY_BUDGET:
                 # The release budget: the smallest board may not load such an animation
-                print(f"{path}: memory_budget: memory cost {memory_cost(document)} is over the budget of "
+                print(f"{path}: memory_budget: memory cost {cost} is over the budget of "
                       f"{MEMORY_BUDGET}: the smallest board may not load it", file=sys.stderr)
                 errors += 1
                 continue

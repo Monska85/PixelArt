@@ -82,7 +82,8 @@ struct StoreCounts
   size_t items = 0, refs = 0, recolors = 0;
 };
 
-void count_points(JsonVariantConst value, StoreCounts &c)
+// The points a sprite's `points` value lists: a list of points, or the lists of positions of its color groups.
+size_t point_count(JsonVariantConst value)
 {
   size_t points = 0;
   if (value.is<JsonArrayConst>())
@@ -91,7 +92,12 @@ void count_points(JsonVariantConst value, StoreCounts &c)
     for (JsonPairConst kv : value.as<JsonObjectConst>())
       if (kv.value().is<JsonArrayConst>())
         points += kv.value().as<JsonArrayConst>().size();
-  points = std::min(points, MAX_POINTS - std::min(c.points, MAX_POINTS));
+  return points;
+}
+
+void count_points(JsonVariantConst value, StoreCounts &c)
+{
+  const size_t points = std::min(point_count(value), MAX_POINTS - c.points);
   c.points += points;
   c.largest_points = std::max(c.largest_points, points);
 }
@@ -125,10 +131,12 @@ void count_items(JsonVariantConst value, int depth, StoreCounts &c)
         count_items(object["steps"], depth + 1, c);
       continue;
     }
-    if (object["show"].is<JsonArrayConst>() && object["show"].as<JsonArrayConst>().size() <= MAX_SHOW)
-      c.refs += object["show"].as<JsonArrayConst>().size();
-    if (object["recolor"].is<JsonObjectConst>() && object["recolor"].as<JsonObjectConst>().size() <= MAX_COLORS)
-      c.recolors += object["recolor"].as<JsonObjectConst>().size();
+    const size_t show = object["show"].as<JsonArrayConst>().size();
+    const size_t recolor = object["recolor"].as<JsonObjectConst>().size();
+    if (show <= MAX_SHOW)
+      c.refs += show;
+    if (recolor <= MAX_COLORS)
+      c.recolors += recolor;
   }
 }
 
@@ -531,10 +539,7 @@ void Loader::parse_points(Sprite &sprite, JsonVariantConst value, const std::str
     JsonObjectConst groups = value.as<JsonObjectConst>();
     if (groups.size() == 0)
       error("empty_sprite", where, "a sprite needs at least one point");
-    size_t positions_total = 0;
-    for (JsonPairConst kv : groups)
-      positions_total += kv.value().as<JsonArrayConst>().size();
-    sprite.points.reserve(std::min(positions_total, MAX_POINTS));
+    sprite.points.reserve(std::min(point_count(value), MAX_POINTS - total_points_));
     for (JsonPairConst kv : groups)
     {
       std::string at = key_path(where, kv.key().c_str());

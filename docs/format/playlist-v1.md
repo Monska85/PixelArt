@@ -135,7 +135,7 @@ The board never loops over years to choose: it resolves one date, over at most 6
 
 Like for animations, an implementation keeps at most 32 messages per file.
 
-Errors reject the playlist (the board then skips it as described above): `format_unsupported`, `structure` (which includes a file that is not strict JSON), `limit_exceeded`, and `canvas_mismatch` when the playlist is made for a different matrix than the board's.
+Errors reject the playlist (the board then skips it as described above): `format_unsupported`, `structure` (which includes a file that is not strict JSON), `limit_exceeded`, `canvas_mismatch` when the playlist is made for a different matrix than the board's, and `out_of_memory` when the board has not enough free memory to parse the file.
 
 Warnings, reported by the tools when they know the full set of animations, for example in CI:
 

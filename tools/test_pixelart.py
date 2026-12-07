@@ -1482,8 +1482,7 @@ class BuildTest(unittest.TestCase):
             self.assertEqual(str(e.exception), f"{path}: text with a lone surrogate (U+D800), which UTF-8 cannot hold")
 
 
-ROOT = Path(__file__).resolve().parent.parent
-CONFORMANCE = ROOT / "conformance" / "valid"
+CONFORMANCE = pixelart.ROOT / "conformance" / "valid"
 
 
 class MemoryCostTest(unittest.TestCase):
@@ -1519,8 +1518,8 @@ class MemoryCostTest(unittest.TestCase):
             self.assertEqual([p.name for p in (out / "animations").iterdir()], ["memory-budget-at-limit.json"])
 
     def test_the_constants_are_the_engine_and_web_app_ones(self):
-        header = (ROOT / "lib" / "PixelEngine" / "src" / "pixelart_engine.h").read_text()
-        types_ts = (ROOT / "web" / "src" / "engine" / "types.ts").read_text()
+        header = (pixelart.ROOT / "lib" / "PixelEngine" / "src" / "pixelart_engine.h").read_text()
+        types_ts = (pixelart.ROOT / "web" / "src" / "engine" / "types.ts").read_text()
         for name in ("COST_PER_NODE", "COST_PER_REF", "COST_PER_ITEM", "COST_PER_POINT", "MEMORY_BUDGET"):
             for text in (header, types_ts):
                 found = re.search(rf"(?:constexpr size_t|export const) {name} = ([0-9* ]+);", text)

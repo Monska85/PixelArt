@@ -28,7 +28,11 @@ MemoryProbe memory_probe = platform_memory;
 
 // The platform's measure, not the probe above: the tests that replace it for the size checks keep the loader's
 // check out of their way. The simulator measures nothing, so its loader never refuses an animation for memory.
-pixelart::HeapInfo engine_heap() { return {platform::free_heap(), platform::max_alloc()}; }
+pixelart::HeapInfo engine_heap()
+{
+  const Memory now = platform_memory();
+  return {now.free, now.largest};
+}
 
 // Whether a failed load ran out of memory, in the parse or in the animation's storage: the file may be fine.
 bool ran_out_of_memory(const std::vector<pixelart::Diagnostic> &diagnostics)
