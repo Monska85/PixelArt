@@ -39,7 +39,7 @@ enum class Kind
 // the play file, then animations. The files that say what to play come before the animations, so a board that runs out
 // of space still has them, and the play file comes after the schedules and playlists it names, so an interrupted
 // installation never stores it alone. A schedule or playlist that fails does not hold the play file back: the board
-// stores it and plays as docs/format/play-v1.md says for a file it names that is missing.
+// still stores the play file and plays as docs/format/play-v1.md says for a file the play file names that is missing.
 constexpr Kind INSTALL_ORDER[] = {Kind::ScheduleV2, Kind::Schedule, Kind::Playlist, Kind::Play, Kind::Animation};
 
 // The position of `kind` in INSTALL_ORDER.
