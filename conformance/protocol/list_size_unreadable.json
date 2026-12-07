@@ -1,0 +1,71 @@
+{
+  "description": "list gives a file whose size cannot be read with size 0 and nothing else, and delete still removes it by its ID",
+  "files": {
+    "animations/keep.json": "{\"format\":\"pixelart/1\",\"name\":\"One\",\"canvas\":{\"width\":16,\"height\":16},\"sprites\":{\"dot\":{\"points\":[[7,7,\"#ff0000\"]]}},\"timeline\":[{\"show\":[\"dot\"]}]}",
+    "animations/lost.json": "{\"format\":\"pixelart/1\",\"name\":\"One\",\"canvas\":{\"width\":16,\"height\":16},\"sprites\":{\"dot\":{\"points\":[[7,7,\"#ff0000\"]]}},\"timeline\":[{\"show\":[\"dot\"]}]}"
+  },
+  "steps": [
+    {
+      "size_unreadable": "animations/lost.json"
+    },
+    {
+      "send": "@PR 1af0c9a8 {\"seq\":1,\"cmd\":\"list\",\"kind\":\"animation\"}"
+    },
+    {
+      "expect": {
+        "seq": 1,
+        "ok": true,
+        "kind": "animation",
+        "entries": [
+          {
+            "id": "keep",
+            "size": 147,
+            "sha256": "5c78a257d3d7425520ad90fcbeb3f38e134bbb6e84a83b447323934c6a40357e",
+            "name": "One",
+            "version": 1
+          },
+          {
+            "id": "lost",
+            "size": 0
+          }
+        ],
+        "more": false
+      }
+    },
+    {
+      "send": "@PR 824bc73c {\"seq\":2,\"cmd\":\"delete\",\"kind\":\"animation\",\"id\":\"lost\"}"
+    },
+    {
+      "expect": {
+        "seq": 2,
+        "ok": true
+      }
+    },
+    {
+      "expect_files": {
+        "animations/keep.json": "{\"format\":\"pixelart/1\",\"name\":\"One\",\"canvas\":{\"width\":16,\"height\":16},\"sprites\":{\"dot\":{\"points\":[[7,7,\"#ff0000\"]]}},\"timeline\":[{\"show\":[\"dot\"]}]}",
+        "animations/lost.json": null
+      }
+    },
+    {
+      "send": "@PR 53f46bc4 {\"seq\":3,\"cmd\":\"list\",\"kind\":\"animation\"}"
+    },
+    {
+      "expect": {
+        "seq": 3,
+        "ok": true,
+        "kind": "animation",
+        "entries": [
+          {
+            "id": "keep",
+            "size": 147,
+            "sha256": "5c78a257d3d7425520ad90fcbeb3f38e134bbb6e84a83b447323934c6a40357e",
+            "name": "One",
+            "version": 1
+          }
+        ],
+        "more": false
+      }
+    }
+  ]
+}

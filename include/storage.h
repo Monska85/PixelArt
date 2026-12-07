@@ -106,6 +106,11 @@ void set_read_all_failure(ReadResult result);
 // Makes storage::read of `path` alone fail with OutOfMemory, to test one file short of memory among others. An
 // empty path turns the failure off.
 void set_out_of_memory_reads_of(const std::string &path);
+
+// Makes file_size fail for the file at `path`, so Reader::open reports it
+// Unreadable too, as a file whose size the board's file system cannot read.
+// An empty path turns the failure off.
+void set_size_unreadable(const std::string &path);
 #endif
 
 // Reads a file piece by piece, without holding it in memory.

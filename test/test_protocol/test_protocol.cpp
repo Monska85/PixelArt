@@ -411,6 +411,12 @@ static void run_case(const fs::path &file)
     {
       firmware::sim_fail_clears(step["rollback_mark_stuck"].as<bool>());
     }
+    else if (!step["size_unreadable"].isNull())
+    {
+      // A path as `files` gives it; "" makes every size readable again.
+      const std::string path = step["size_unreadable"].as<std::string>();
+      storage::set_size_unreadable(path.empty() ? "" : "/" + path);
+    }
     else if (!step["network_busy"].isNull())
     {
       network::sim_forget_succeeds(!step["network_busy"].as<bool>());
