@@ -92,21 +92,20 @@ export function useContentInstall(manifest: Manifest | null, enabled: boolean) {
     if (phase !== "connected" || !current || state !== "connected" || !client) return;
     setPhase("running");
     const { manifest } = current;
-    // The queue installs them in installOrder: schedules, playlists, the play file, then the animations, so a board
-    // that runs out of space still gets what says what to play. Only a firmware that knows schedules gets them, and
-    // only one that knows the play file gets it: an older one answers invalid_kind. The play file goes after the
-    // schedules and playlists, in the same queue: a refused or cancelled install, or one that stops before it, sends
-    // none of it, so Automatic changes only once the file and what it names are stored.
     const items = [
-      ...(client.info?.formats.schedule_v2
-        ? (manifest.schedules_v2 ?? []).map((entry) => ({ kind: "schedule_v2" as const, entry }))
-        : []),
+      ...manifest.animations.map((entry) => ({ kind: "animation" as const, entry })),
+      ...manifest.playlists.map((entry) => ({ kind: "playlist" as const, entry })),
+      // Only a firmware that knows schedules gets them, and only one that knows the play file gets it: an older one
+      // answers invalid_kind. The queue sends them in installOrder, the play file after the schedules and playlists it
+      // names: a refused or cancelled install, or one that stops before it, sends none of it, so Automatic changes only
+      // once the file and what it names are stored.
       ...(supportsSchedules(client.info)
         ? manifest.schedules.map((entry) => ({ kind: "schedule" as const, entry }))
         : []),
-      ...manifest.playlists.map((entry) => ({ kind: "playlist" as const, entry })),
+      ...(client.info?.formats.schedule_v2
+        ? (manifest.schedules_v2 ?? []).map((entry) => ({ kind: "schedule_v2" as const, entry }))
+        : []),
       ...(supportsPlayFile(client.info) ? manifest.play.map((entry) => ({ kind: "play" as const, entry })) : []),
-      ...manifest.animations.map((entry) => ({ kind: "animation" as const, entry })),
     ];
     void install(items, manifest).finally(() => {
       current.stop();

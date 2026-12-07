@@ -6,7 +6,7 @@ import { ANIMATION_RESERVE, type PlanEntry, type Resolution } from "../../queue/
 import type { DifferingChoice } from "../../queue/run";
 import { Button } from "../components/button";
 import { Input } from "../components/input";
-import { formatSize } from "../format";
+import { formatSize, plural } from "../format";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Field } from "./Field";
 
@@ -176,11 +176,7 @@ export function useUploadDialogs(): {
   else if (prompt?.type === "noSpace")
     dialogs = (
       <ConfirmDialog
-        title={
-          prompt.entries.length === 1
-            ? "1 animation will not fit on the board"
-            : `${prompt.entries.length} animations will not fit on the board`
-        }
+        title={`${plural(prompt.entries.length, "animation")} will not fit on the board`}
         confirmLabel="Install the rest"
         onCancel={() => prompt.resolve(false)}
         onConfirm={() => prompt.resolve(true)}

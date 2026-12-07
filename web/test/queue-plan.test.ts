@@ -164,9 +164,10 @@ describe("the order of an install", () => {
   });
 });
 
+const entries = (...files: Array<[QueueFile, Entry | null]>): PlanEntry[] =>
+  files.map(([f, stored]) => ({ file: f, status: stored ? "different" : "missing", stored }));
+
 describe("the animation reserve", () => {
-  const entries = (...files: Array<[QueueFile, Entry | null]>): PlanEntry[] =>
-    files.map(([f, stored]) => ({ file: f, status: stored ? "different" : "missing", stored }));
   const ids = (list: PlanEntry[]): string[] => list.map((e) => e.file.id);
 
   it("is 32 KiB, eight blocks", () => {
@@ -198,18 +199,18 @@ describe("the animation reserve", () => {
     expect(ids(result.noSpace)).toEqual(["a"]);
   });
 
-  it("counts what the files before take, and what a replaced animation gives back", () => {
+  it("counts what the files before take, and what a replaced animation gives back afterwards", () => {
     // 36,864 free. The playlist takes one block: the animation would then leave 28,672.
     const after = entries([file("playlist", "p", 100), null], [file("animation", "a", 100), null]);
     expect(ids(reserveSpace(after, { total: 45056, used: 8192 }).noSpace)).toEqual(["a"]);
-    // 32,768 free: a new animation would leave 28,672, a replaced one of the same size leaves 32,768.
+    // 32,768 free: an animation would leave 28,672 next to it, new or replaced, as on the board.
     const added = entries([file("animation", "b", 4096), null]);
     expect(ids(reserveSpace(added, { total: 45056, used: 12288 }).noSpace)).toEqual(["b"]);
     const replaced = entries([file("animation", "a", 4096), entry("a", 4096, 9)]);
-    expect(ids(reserveSpace(replaced, { total: 45056, used: 12288 }).sends)).toEqual(["a"]);
-    // It must still fit next to its old copy, however much the old copy gives back.
-    const big = entries([file("animation", "a", 4096), entry("a", 65536, 9)]);
-    expect(ids(reserveSpace(big, { total: 65536, used: 65536 }).noSpace)).toEqual(["a"]);
+    expect(ids(reserveSpace(replaced, { total: 45056, used: 12288 }).noSpace)).toEqual(["a"]);
+    // 36,864 free: a replaces 8,192 with 4,096 and gives the old blocks back once stored, so b fits after it.
+    const both = entries([file("animation", "a", 4096), entry("a", 8192, 9)], [file("animation", "b", 4096), null]);
+    expect(ids(reserveSpace(both, { total: 45056, used: 8192 }).sends)).toEqual(["a", "b"]);
   });
 
   it("keeps every file when the board reports no storage", () => {
@@ -219,9 +220,6 @@ describe("the animation reserve", () => {
 });
 
 describe("space", () => {
-  const entries = (...files: Array<[QueueFile, Entry | null]>): PlanEntry[] =>
-    files.map(([f, stored]) => ({ file: f, status: stored ? "different" : "missing", stored }));
-
   it("rounds every file up to whole blocks of 4,096 bytes", () => {
     expect(BLOCK_SIZE).toBe(4096);
     expect(blocksOf(1)).toBe(4096);

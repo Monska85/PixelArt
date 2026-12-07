@@ -179,8 +179,9 @@ export const ANIMATION_RESERVE = 32 * 1024;
 
 /**
  * Plays the sends in order against the free space, in 4,096-byte blocks, and leaves out each animation that would leave
- * less than ANIMATION_RESERVE free once stored (a replaced animation counts as giving its blocks back). The other files
- * need only their own blocks, which checkSpace then checks. `storage` unknown means no reserve.
+ * less than ANIMATION_RESERVE free next to it, as the board's updates check it: the old copy of a replaced animation
+ * stays until the new one is stored, so its blocks come back only afterwards. The other files need only their own
+ * blocks, which checkSpace then checks. `storage` unknown means no reserve.
  */
 export function reserveSpace(
   sends: PlanEntry[],
@@ -193,7 +194,7 @@ export function reserveSpace(
   for (const e of sends) {
     const size = blocksOf(e.file.bytes.length);
     const freed = e.stored ? blocksOf(e.stored.size) : 0;
-    if (e.file.kind === "animation" && (size > left || left - size + freed < ANIMATION_RESERVE)) {
+    if (e.file.kind === "animation" && left < size + ANIMATION_RESERVE) {
       noSpace.push(e);
       continue;
     }

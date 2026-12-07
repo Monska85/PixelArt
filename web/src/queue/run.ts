@@ -169,12 +169,12 @@ export async function runQueue(deps: RunDeps, input: QueueFile[]): Promise<RunRe
     else if (entry.status === "different" && choice === "keep") skipped.push({ file: entry.file, reason: "kept" });
     else sends.push(entry);
   }
+  const nothingSent: RunResult = {
+    status: "summary",
+    summary: { uploaded: [], skipped, failed: null, notAttempted: [], cancelled: false },
+  };
   const ordered = deps.install ? installOrder(sends) : sendOrder(sends);
-  if (ordered.length === 0)
-    return {
-      status: "summary",
-      summary: { uploaded: [], skipped, failed: null, notAttempted: [], cancelled: false },
-    };
+  if (ordered.length === 0) return nothingSent;
 
   let storage: Awaited<ReturnType<RunDeps["storage"]>>;
   try {
@@ -186,11 +186,7 @@ export async function runQueue(deps: RunDeps, input: QueueFile[]): Promise<RunRe
   const space = checkSpace(reserved.sends, storage);
   if (space.short > 0) return { status: "refused", refusal: { reason: "no_space", space } };
   for (const entry of reserved.noSpace) skipped.push({ file: entry.file, reason: "no_space" });
-  if (reserved.sends.length === 0)
-    return {
-      status: "summary",
-      summary: { uploaded: [], skipped, failed: null, notAttempted: [], cancelled: false },
-    };
+  if (reserved.sends.length === 0) return nothingSent;
   if (reserved.noSpace.length > 0 && deps.ask.noSpace && !(await deps.ask.noSpace(reserved.noSpace)))
     return { status: "cancelled" };
 

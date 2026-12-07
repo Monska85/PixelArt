@@ -70,7 +70,12 @@ export function summaryReport(summary: QueueSummary, verb: Verb): SummaryReport 
   const failure = failed && toShownError(noun, failed.error);
   const noSpace = skipped.filter((s) => s.reason === "no_space").map((s) => s.file);
   const otherSkipped = skipped.length - noSpace.length;
-  const didNotFit = noSpace.length > 0 ? `${plural(noSpace.length, "animation")} did not fit.` : null;
+  const skippedNote = [
+    otherSkipped > 0 ? `${plural(otherSkipped, "file")} skipped.` : "",
+    noSpace.length > 0 ? `${plural(noSpace.length, "animation")} did not fit.` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   let toast: SummaryReport["toast"];
   if (failed && failure)
@@ -106,11 +111,7 @@ export function summaryReport(summary: QueueSummary, verb: Verb): SummaryReport 
   } else
     toast = {
       title: `${verb} ${describeCounts(uploaded.map((u) => u.file))}`,
-      ...(skipped.length > 0 && {
-        description: [otherSkipped > 0 ? `${plural(otherSkipped, "file")} skipped.` : null, didNotFit]
-          .filter(Boolean)
-          .join(" "),
-      }),
+      ...(skippedNote && { description: skippedNote }),
       tone: "success",
     };
 

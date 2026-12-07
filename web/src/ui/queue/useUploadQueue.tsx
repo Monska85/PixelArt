@@ -33,8 +33,6 @@ interface QueueOptions {
   replaceWithoutAsking?: boolean;
   /** The caller reports the outcome itself: no toast, no summary alert, no warnings alert, no refusal alert. */
   quiet?: boolean;
-  /** An install from the Library: install order, and the animation reserve. */
-  install?: boolean;
   /** Ask before an install whose animations do not all fit. */
   confirmSpace?: boolean;
 }
@@ -137,7 +135,7 @@ export function useUploadQueue({ client, onProblem, onFinished }: Hook): UploadQ
         },
         send: (sends, skipped) => sendQueue(client, sends, skipped, reservation),
         manifest: options.manifest,
-        install: options.install,
+        install: options.verb === "Installed",
       },
       input,
     );
@@ -281,7 +279,7 @@ export function useUploadQueue({ client, onProblem, onFinished }: Hook): UploadQ
         }
       }
       if (files.length === 0) return null;
-      return run(client, files, { manifest, verb: "Installed", install: true, confirmSpace }, reservation);
+      return run(client, files, { manifest, verb: "Installed", confirmSpace }, reservation);
     });
   }
 
