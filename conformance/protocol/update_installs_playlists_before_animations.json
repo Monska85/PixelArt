@@ -1,5 +1,5 @@
 {
-  "description": "Only the install order decides what is stored: 4 blocks with red stored leave 3 free, which the format 2 schedule, the format 1 schedule and the playlist take in that order, so the play file and red's new version of the same block count find no block and fail with no_space. Any order that installs the play file or the animations before the playlist stores them instead",
+  "description": "The play file and the animations are installed after the playlist: 4 blocks with red stored leave 3 free, which the format 2 schedule, the format 1 schedule and the playlist take, so the play file and red's new version of the same block count find no block and fail with no_space. An order that installs the play file or red before the playlist stores it instead",
   "capacity": 16384,
   "settings": {
     "update_mode": "notify"
