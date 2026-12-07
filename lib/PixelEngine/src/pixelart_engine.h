@@ -58,22 +58,29 @@ constexpr size_t COST_PER_POINT = 3;
 constexpr size_t MEMORY_BUDGET = 40 * 1024;
 constexpr const char *MEMORY_BUDGET_WARNING = "memory_budget";
 
-// Heap the board can give the loader, measured by the platform. Both 0 means not measured (the simulator).
+// Heap the board can give the loader, as the platform measures it. An exhausted heap is measured too: both sizes 0
+// with `measured` true.
 struct HeapInfo
 {
   size_t free;    // free bytes
   size_t largest; // largest block that can be allocated
+  bool measured;  // false where the platform does not measure its heap (the simulator)
 };
 using HeapProbe = HeapInfo (*)();
 
-// Sets the probe the animation loader asks before it stores anything; nullptr: memory is not measured. The loader
-// then refuses an animation whose storage does not fit next to LOAD_HEAP_RESERVE with the error `out_of_memory`,
-// instead of failing an allocation.
+// Sets the probe the animation loader asks before it stores anything; nullptr: memory is not measured. When the probe
+// measures the heap, the loader refuses an animation whose storage does not fit next to LOAD_HEAP_RESERVE with the
+// error `out_of_memory`, instead of failing an allocation.
 void set_heap_probe(HeapProbe probe);
 
 // Heap that stays free after the loader has reserved what an animation stores: the loader's own small allocations
 // (names, messages) and the rest of the board. Calibrated on an ESP32-C3.
 constexpr size_t LOAD_HEAP_RESERVE = 8 * 1024;
+// Heap bookkeeping of one allocation, rounded up, in the loader's memory check.
+constexpr size_t HEAP_BLOCK_OVERHEAD = 16;
+// One entry of a name set or map of the loader (the palette, the used palette names, the sprite names): the tree
+// node, its key and the heap bookkeeping, and a name too long for the string's own buffer.
+constexpr size_t NAME_ENTRY_BYTES = 96;
 
 // Brightness the LEDs receive for a board brightness (0 to 255) and an
 // animation's percentage (1 to 100). Rule of docs/format/pixelart-v1.md#brightness:
@@ -130,7 +137,8 @@ public:
 private:
   friend class Player;
   friend class Loader;
-  friend class FrameIndex; // frame numbers of power protection, power_rules.cpp
+  friend class FrameIndex;           // frame numbers of power protection, power_rules.cpp
+  friend struct AnimationTestAccess; // the native tests of the loader's memory check, test/support/pixelart_test.h
 
   struct Pos
   {

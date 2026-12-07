@@ -63,6 +63,11 @@ bool memory_fits(size_t size);
 #ifdef PIXELART_SIM
 // Replaces the platform's memory measure; nullptr restores it. For tests.
 void set_memory_probe(MemoryProbe probe);
+
+// Stands in for the platform's own measure, which the simulator does not have, so the animation loader's check runs
+// as on the board, after begin(); nullptr: memory is not measured again. Also the default of the probe above. For
+// tests.
+void sim_set_platform_memory(MemoryProbe probe);
 #endif
 
 // A valid file a caller keeps after its validation, in the member of its kind.

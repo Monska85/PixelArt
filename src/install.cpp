@@ -23,15 +23,37 @@ constexpr size_t BLOCK_MARGIN = 1024;
 constexpr size_t PARSE_FACTOR = 4;
 constexpr size_t PARSE_MARGIN = 8192;
 
-Memory platform_memory() { return {platform::free_heap(), platform::max_alloc()}; }
+#ifdef PIXELART_SIM
+MemoryProbe sim_platform = nullptr; // a test's stand-in for the platform's measure
+#endif
+
+Memory platform_memory()
+{
+#ifdef PIXELART_SIM
+  if (sim_platform)
+    return sim_platform();
+#endif
+  return {platform::free_heap(), platform::max_alloc()};
+}
 MemoryProbe memory_probe = platform_memory;
+
+// Whether platform_memory() measures the heap: always on the board, where an exhausted heap reads 0 and is refused.
+// The simulator measures nothing unless a test stands in for the platform.
+bool platform_measures()
+{
+#ifdef PIXELART_SIM
+  return sim_platform != nullptr;
+#else
+  return true;
+#endif
+}
 
 // The platform's measure, not the probe above: the tests that replace it for the size checks keep the loader's
 // check out of their way. The simulator measures nothing, so its loader never refuses an animation for memory.
 pixelart::HeapInfo engine_heap()
 {
   const Memory now = platform_memory();
-  return {now.free, now.largest};
+  return {now.free, now.largest, platform_measures()};
 }
 
 // Whether a failed load ran out of memory, in the parse or in the animation's storage: the file may be fine.
@@ -112,6 +134,8 @@ bool memory_fits(size_t size)
 
 #ifdef PIXELART_SIM
 void set_memory_probe(MemoryProbe probe) { memory_probe = probe ? probe : platform_memory; }
+
+void sim_set_platform_memory(MemoryProbe probe) { sim_platform = probe; }
 #endif
 
 Result validate(Kind kind, const std::string &path, std::vector<pixelart::Diagnostic> &diagnostics, Parsed *parsed)

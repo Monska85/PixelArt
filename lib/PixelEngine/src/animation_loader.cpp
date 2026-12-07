@@ -12,6 +12,7 @@
 #include <map>
 #include <set>
 
+#include "animation_storage.h"
 #include "pixelart_engine.h"
 #include "strict_json.h"
 
@@ -68,20 +69,6 @@ bool is_present(JsonVariantConst value) { return value.is<JsonVariantConst>(); }
 
 HeapProbe heap_probe = nullptr;
 
-// Heap bookkeeping of one allocation, rounded up.
-constexpr size_t HEAP_BLOCK_OVERHEAD = 16;
-// One entry of the palette or sprite name maps of the loader: the tree node, its key and the heap bookkeeping, and
-// a name too long for the string's own buffer.
-constexpr size_t NAME_ENTRY_BYTES = 96;
-
-// What a document asks the loader to store, counted before anything is stored. The counts follow what the loader
-// keeps, within the format's limits: an entry the loader rejects may be counted, so they never fall short.
-struct StoreCounts
-{
-  size_t palette = 0, sprites = 0, points = 0, largest_points = 0, parts = 0;
-  size_t items = 0, refs = 0, recolors = 0;
-};
-
 // The points a sprite's `points` value lists: a list of points, or the lists of positions of its color groups.
 size_t point_count(JsonVariantConst value)
 {
@@ -95,14 +82,14 @@ size_t point_count(JsonVariantConst value)
   return points;
 }
 
-void count_points(JsonVariantConst value, StoreCounts &c)
+void count_points(JsonVariantConst value, StorageCounts &c)
 {
   const size_t points = std::min(point_count(value), MAX_POINTS - c.points);
   c.points += points;
   c.largest_points = std::max(c.largest_points, points);
 }
 
-void count_sprites(JsonVariantConst value, StoreCounts &c)
+void count_sprites(JsonVariantConst value, StorageCounts &c)
 {
   if (!value.is<JsonObjectConst>() || value.as<JsonObjectConst>().size() > MAX_SPRITES)
     return;
@@ -117,7 +104,7 @@ void count_sprites(JsonVariantConst value, StoreCounts &c)
 }
 
 // Recurses once per loop level, at most MAX_LOOP_DEPTH deep, as Loader::parse_items does.
-void count_items(JsonVariantConst value, int depth, StoreCounts &c)
+void count_items(JsonVariantConst value, int depth, StorageCounts &c)
 {
   for (JsonVariantConst entry : value.as<JsonArrayConst>())
   {
@@ -143,6 +130,17 @@ void count_items(JsonVariantConst value, int depth, StoreCounts &c)
 } // namespace
 
 void set_heap_probe(HeapProbe probe) { heap_probe = probe; }
+
+StorageCounts count_storage(JsonObjectConst root)
+{
+  StorageCounts c;
+  if (root["palette"].is<JsonObjectConst>())
+    c.palette = root["palette"].as<JsonObjectConst>().size();
+  count_sprites(root["sprites"], c);
+  if (root["timeline"].is<JsonArrayConst>())
+    count_items(root["timeline"], 0, c);
+  return c;
+}
 
 // Fills an Animation from a JSON document, collecting every error and warning.
 class Loader
@@ -249,15 +247,9 @@ private:
 // large array at its final size, so no array grows, and copies itself, while the loader fills it.
 bool Loader::reserve_storage(JsonObjectConst root)
 {
-  StoreCounts c;
-  if (root["palette"].is<JsonObjectConst>())
-    c.palette = root["palette"].as<JsonObjectConst>().size();
-  count_sprites(root["sprites"], c);
-  if (root["timeline"].is<JsonArrayConst>())
-    count_items(root["timeline"], 0, c);
-
-  const HeapInfo heap = heap_probe ? heap_probe() : HeapInfo{0, 0};
-  if (heap.free || heap.largest)
+  const StorageCounts c = count_storage(root);
+  const HeapInfo heap = heap_probe ? heap_probe() : HeapInfo{0, 0, false};
+  if (heap.measured)
   {
     const size_t refs = c.refs * sizeof(Ref), items = c.items * sizeof(Item), children = c.items * sizeof(uint32_t);
     const size_t sprites = c.sprites * sizeof(Sprite), recolors = c.recolors * sizeof(Animation::Recolor);
@@ -265,9 +257,11 @@ bool Loader::reserve_storage(JsonObjectConst root)
     const size_t largest = std::max({refs, items, children, sprites, recolors, points, MAX_COLORS * sizeof(Rgb)});
     // Every sprite holds up to two arrays; the loader also keeps a temporary list of item indexes per level.
     const size_t blocks = 2 * c.sprites + 8;
+    // Names: each palette entry, again in the set of the used ones while the loader runs, and each sprite.
+    const size_t names = 2 * c.palette + c.sprites;
     const size_t needed = refs + items + 2 * children + sprites + recolors + c.points * sizeof(Animation::Point) +
                           c.parts * sizeof(Animation::Part) + MAX_COLORS * sizeof(Rgb) + blocks * HEAP_BLOCK_OVERHEAD +
-                          (c.palette + c.sprites) * NAME_ENTRY_BYTES;
+                          names * NAME_ENTRY_BYTES;
     if (heap.largest < largest + HEAP_BLOCK_OVERHEAD || heap.free < needed + LOAD_HEAP_RESERVE)
     {
       error("out_of_memory", "",
@@ -588,6 +582,7 @@ void Loader::parse_parts(Sprite &sprite, JsonVariantConst value, const std::stri
     error("limit_exceeded", where, "more than " + std::to_string(MAX_PARTS) + " parts");
     return;
   }
+  sprite.parts.reserve(parts.size());
   size_t i = 0;
   for (JsonVariantConst p : parts)
   {
