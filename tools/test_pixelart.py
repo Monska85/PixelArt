@@ -1463,8 +1463,13 @@ class DefaultSetTest(unittest.TestCase):
           "  - {from: {month: 3}, to: {month: 5}, playlists: [rest],\n"
           "     hours: [{from: '08:00', to: '12:00', playlists: [morning]}]}\n")
 
+    def setUp(self):
+        patcher = mock.patch.object(pixelart, "find_mklittlefs", return_value=None)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def build(self, play, schedules, playlists, animations=("a", "b", "c", "d", "e", "f", "g"), default_set_only=False):
-        """playlists maps an ID to the animations of its items."""
+        """playlists maps an ID to the animations of its items, or to the items themselves when they are objects."""
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         source, out = Path(tmp.name) / "src", Path(tmp.name) / "out"
@@ -1474,7 +1479,8 @@ class DefaultSetTest(unittest.TestCase):
             (source / "animations" / f"{name}.yaml").write_text(self.ANIMATION)
         for name, items in playlists.items():
             (source / "playlists" / f"{name}.yaml").write_text(json.dumps(
-                {"format": "pixelart-playlist/1", "items": [{"animation": a} for a in items]}))
+                {"format": "pixelart-playlist/1", "canvas": {"width": 16, "height": 16},
+                 "items": [a if isinstance(a, dict) else {"animation": a} for a in items]}))
         for name, text in schedules.items():
             (source / "schedules" / f"{name}.yaml").write_text(text)
         if play is not None:
@@ -1543,22 +1549,181 @@ class DefaultSetTest(unittest.TestCase):
                                  "playlists/rest.json"])
         self.assertIn("the whole catalog (4 files) fits the board's file partition", self.printed)
 
-    def test_the_default_set_option_removes_every_other_file_of_the_output_folder(self):
+    def test_the_board_cannot_play_a_default_with_only_disabled_items_so_every_animation_counts(self):
+        out = self.build(None, {}, {"default": [{"animation": "a", "enabled": False}], "rest": ["b"]},
+                         animations=("a", "b", "c"))
+        self.assertEqual(pixelart.default_set(out), ["animations/a.json", "animations/b.json", "animations/c.json",
+                                                     "playlists/default.json"])
+
+    def test_the_board_cannot_play_a_default_whose_animations_are_not_built_so_every_animation_counts(self):
+        out = self.build("format: pixelart-play/1\ndefault: {playlists: [rest]}\n", {},
+                         {"default": ["ghost", {"animation": "a", "enabled": False}], "rest": ["b"]},
+                         animations=("a", "b", "c"))
+        self.assertEqual(pixelart.default_set(out), [
+            "animations/a.json", "animations/b.json", "animations/c.json", "play/default.json",
+            "playlists/default.json", "playlists/rest.json"])
+
+    def test_the_board_cannot_play_a_default_made_for_another_canvas_so_every_animation_counts(self):
+        out = self.build(None, {}, {"default": ["a"]}, animations=("a", "b"))
+        self.assertEqual(pixelart.default_set(out), ["animations/a.json", "playlists/default.json"])
+        for canvas in ({"width": 32, "height": 16}, None):
+            with self.subTest(canvas=canvas):
+                path = out / "playlists" / "default.json"
+                document = json.loads(path.read_text())
+                document["canvas"] = canvas
+                path.write_text(json.dumps(document))
+                self.assertEqual(pixelart.default_set(out), ["animations/a.json", "animations/b.json",
+                                                             "playlists/default.json"])
+
+    def test_one_enabled_item_whose_animation_is_built_makes_the_default_playable(self):
+        out = self.build(None, {}, {"default": [{"animation": "a", "enabled": False}, "ghost", "b"]},
+                         animations=("a", "b", "c"))
+        self.assertEqual(pixelart.default_set(out), ["animations/a.json", "animations/b.json",
+                                                     "playlists/default.json"])
+
+    def image_build(self, out_contents=(), source_is_out=False):
+        """Builds a source of one animation as the upload image, in an output folder that holds <out_contents>."""
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        source, out = Path(tmp.name) / "src", Path(tmp.name) / "out"
+        source = Path(tmp.name) / "src"
+        out = source if source_is_out else Path(tmp.name) / "out"
         (source / "animations").mkdir(parents=True)
         (source / "animations" / "a.yaml").write_text(self.ANIMATION)
-        for relative in ("animations/nested/x.json", "animations/notes.txt", "extra/y.json", "readme.txt"):
+        for relative in out_contents:
             (out / relative).parent.mkdir(parents=True, exist_ok=True)
             (out / relative).write_text("{}")
         with contextlib.redirect_stdout(io.StringIO()) as printed, contextlib.redirect_stderr(io.StringIO()) as err:
             code = pixelart.build(source, out, False, True)
-        self.assertEqual(code, 0, err.getvalue())
-        self.assertEqual(sorted(p.relative_to(out).as_posix() for p in out.rglob("*")),
-                         ["animations", "animations/a.json"])
-        self.assertIn("removed 4 other files", printed.getvalue())
-        self.assertIn("the whole catalog (1 files) fits", printed.getvalue())
+        return code, out, printed.getvalue(), err.getvalue()
+
+    def tree(self, folder):
+        return sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*"))
+
+    def test_the_default_set_option_removes_every_other_file_of_the_board_folders(self):
+        code, out, printed, err = self.image_build(
+            ("animations/old.json", "animations/notes.txt", "schedules-v2/x.json", "play/default.json"))
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.tree(out), ["animations", "animations/a.json"])
+        # The build removes the JSON files no source produced and the play file, the image every other file
+        self.assertIn("removed 2 stale", printed)
+        self.assertIn("removed 1 other file from", printed)
+        self.assertIn("the whole catalog (1 file) fits", printed)
+        self.assertNotIn("1 files", printed)
+
+    def test_the_default_set_option_refuses_an_output_folder_with_anything_else_and_removes_nothing(self):
+        for foreign in ("readme.txt", "extra/y.json", "animations/nested/x.json"):
+            with self.subTest(foreign=foreign):
+                code, out, printed, err = self.image_build(("animations/old.json", foreign))
+                self.assertEqual(code, 1)
+                self.assertIn(foreign.rsplit("/", 1)[0] if "nested" in foreign else foreign.split("/")[0], err)
+                self.assertIn("Nothing was removed", err)
+                self.assertIn("animations/old.json", self.tree(out))
+                self.assertIn(foreign, self.tree(out))
+                self.assertNotIn("animations/a.json", self.tree(out))
+
+    def test_the_build_refuses_an_output_folder_that_is_the_source_holds_it_or_is_in_it(self):
+        code, out, printed, err = self.image_build(source_is_out=True)
+        self.assertEqual(code, 1)
+        self.assertIn("is --source", err)
+        self.assertEqual(self.tree(out), ["animations", "animations/a.yaml"])
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        source = Path(tmp.name) / "src"
+        (source / "animations").mkdir(parents=True)
+        (source / "animations" / "a.json").write_text('{"format": "pixelart/1"}')
+        for out, default_set_only in ((source, False), (Path(tmp.name), False), (Path(tmp.name), True),
+                                      (source / "build", True)):
+            with self.subTest(out=out, default_set_only=default_set_only):
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as err:
+                    self.assertEqual(pixelart.build(source, out, False, default_set_only), 1)
+                self.assertIn("is --source", err.getvalue())
+                self.assertEqual(self.tree(Path(tmp.name)), ["src", "src/animations", "src/animations/a.json"])
+
+    def test_the_upload_image_builds_in_a_missing_or_empty_folder_and_again_over_itself(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        source = Path(tmp.name) / "src"
+        (source / "animations").mkdir(parents=True)
+        (source / "animations" / "a.yaml").write_text(self.ANIMATION)
+        missing, empty = Path(tmp.name) / "missing" / "out", Path(tmp.name) / "empty"
+        empty.mkdir()
+        for out in (missing, empty, missing, empty):  # the first run, then a rerun over the last image
+            with self.subTest(out=out.name):
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as err:
+                    self.assertEqual(pixelart.build(source, out, False, True), 0, err.getvalue())
+                self.assertEqual(self.tree(out), ["animations", "animations/a.json"])
+
+    def test_a_file_name_over_the_limit_fails_the_upload_image_and_warns_in_the_build(self):
+        name = "a" * 28  # 33 bytes with .json
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        source = Path(tmp.name) / "src"
+        (source / "animations").mkdir(parents=True)
+        for animation in (name, "b" * 27):
+            (source / "animations" / f"{animation}.yaml").write_text(self.ANIMATION)
+        for default_set_only, expected in ((False, 0), (True, 1)):
+            with self.subTest(default_set_only=default_set_only):
+                out = Path(tmp.name) / f"out{int(default_set_only)}"
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as err:
+                    self.assertEqual(pixelart.build(source, out, False, default_set_only), expected)
+                self.assertIn(f"animations/{name}.json: a file name of the board is at most 32 bytes", err.getvalue())
+                self.assertNotIn("b" * 27, err.getvalue())
+                self.assertIn("error" if default_set_only else "warning", err.getvalue())
+        self.assertEqual(pixelart.long_names([f"animations/{'b' * 27}.json", f"animations/{name}.json"]),
+                         [f"animations/{name}.json"])
+
+
+class ImageCheckTest(unittest.TestCase):
+    """The upload image as mklittlefs builds it, with a stand-in for mklittlefs."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.folder = Path(tmp.name)
+        self.out = self.folder / "out"
+        (self.out / "animations").mkdir(parents=True)
+        for name in ("a", "b"):
+            (self.out / "animations" / f"{name}.json").write_text("{}")
+
+    def tool(self, create_output, listing):
+        """A stand-in that prints <create_output> when it builds an image and <listing> when it lists one."""
+        (self.folder / "create.txt").write_text(create_output)
+        (self.folder / "listing.txt").write_text(listing)
+        path = self.folder / "mklittlefs"
+        path.write_text(f'#!/bin/sh\nif [ "$1" = -l ]; then cat "{self.folder}/listing.txt"; '
+                        f'else cat "{self.folder}/create.txt"; fi\n')
+        path.chmod(0o755)
+        return str(path)
+
+    def check(self, tool):
+        with mock.patch.dict("os.environ", {"PIXELART_MKLITTLEFS": tool}), \
+                contextlib.redirect_stdout(io.StringIO()) as printed, contextlib.redirect_stderr(io.StringIO()) as err:
+            code = pixelart.check_image(self.out, ["animations/a.json", "animations/b.json"], 983040)
+        return code, printed.getvalue(), err.getvalue()
+
+    LISTING = "<dir>\t/animations\tdate\n3\t/animations/a.json\tdate\n3\t/animations/b.json\tdate\n"
+
+    def test_an_image_with_every_file_passes(self):
+        code, printed, err = self.check(self.tool("/animations/a.json\n/animations/b.json\n", self.LISTING))
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("with all 2 files", printed)
+
+    def test_an_error_of_mklittlefs_fails_even_with_exit_status_0(self):
+        code, printed, err = self.check(self.tool("error adding file!\nError for adding content from animations!\n",
+                                                  self.LISTING))
+        self.assertEqual(code, 1)
+        self.assertIn("Error for adding content from animations!", err)
+
+    def test_an_image_that_lacks_a_counted_file_fails(self):
+        code, printed, err = self.check(self.tool("", "<dir>\t/animations\tdate\n3\t/animations/a.json\tdate\n"))
+        self.assertEqual(code, 1)
+        self.assertIn("lacks animations/b.json", err)
+
+    def test_without_mklittlefs_the_image_is_not_checked(self):
+        with mock.patch.object(pixelart, "find_mklittlefs", return_value=None), \
+                contextlib.redirect_stdout(io.StringIO()) as printed:
+            self.assertEqual(pixelart.check_image(self.out, [], 983040), 0)
+        self.assertIn("not checked", printed.getvalue())
 
 
 class SpaceBudgetTest(unittest.TestCase):
@@ -1568,6 +1733,9 @@ class SpaceBudgetTest(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.folder = Path(tmp.name)
+        patcher = mock.patch.object(pixelart, "find_mklittlefs", return_value=None)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def partitions(self, size):
         path = self.folder / "partitions.csv"
@@ -1648,7 +1816,8 @@ class SpaceBudgetTest(unittest.TestCase):
             (source / kind).mkdir(parents=True)
         for name in ("a", "b", "c", "d"):
             (source / "animations" / f"{name}.yaml").write_text("format: pixelart/1\npad: '" + "x" * 5000 + "'\n")
-        (source / "playlists" / "default.yaml").write_text("format: pixelart-playlist/1\nitems: [{animation: a}]\n")
+        (source / "playlists" / "default.yaml").write_text("format: pixelart-playlist/1\ncanvas: {width: 16, height: 16}\n"
+                                                              "items: [{animation: a}]\n")
         # Default set: a (2 blocks) and default (1), margin 2 + 6 + 2: 13 blocks. The whole catalog would need 19
         for partition, expected in (("52K", 0), ("48K", 1)):
             with self.subTest(partition=partition):
@@ -1677,7 +1846,8 @@ class SpaceBudgetTest(unittest.TestCase):
             (source / kind).mkdir(parents=True)
         for name in ("a", "b", "c", "d"):
             (source / "animations" / f"{name}.yaml").write_text("format: pixelart/1\npad: '" + "x" * 5000 + "'\n")
-        (source / "playlists" / "default.yaml").write_text("format: pixelart-playlist/1\nitems: [{animation: a}]\n")
+        (source / "playlists" / "default.yaml").write_text("format: pixelart-playlist/1\ncanvas: {width: 16, height: 16}\n"
+                                                              "items: [{animation: a}]\n")
         # Default set: 13 blocks (52 KiB). Whole catalog: a to d (2 blocks each) and default (1), margin 2 + 6 + 2: 19
         for partition, animations, line in (
                 ("76K", ["a.json", "b.json", "c.json", "d.json"],
