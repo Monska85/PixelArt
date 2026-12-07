@@ -1519,8 +1519,14 @@ class DefaultSetTest(unittest.TestCase):
         self.assertEqual(pixelart.default_set(out), ["animations/a.json", "playlists/default.json"])
 
     def test_a_missing_schedule_or_playlist_is_skipped(self):
+        # Without the playlist default, the board plays every animation when nothing else is playable
         out = self.build("format: pixelart-play/1\ndefault: {schedule: ghost}\n", {}, {"rest": ["b"]})
-        self.assertEqual(pixelart.default_set(out), ["play/default.json"])
+        self.assertEqual(pixelart.default_set(out), [f"animations/{name}.json" for name in "abcdefg"]
+                         + ["play/default.json"])
+
+    def test_without_the_playlist_default_every_animation_counts(self):
+        out = self.build(None, {}, {"rest": ["b"], "other": ["c"]}, animations=("a", "b", "c"))
+        self.assertEqual(pixelart.default_set(out), ["animations/a.json", "animations/b.json", "animations/c.json"])
 
     def test_the_schedule_default_counts_too_because_the_board_falls_back_to_it(self):
         out = self.build("format: pixelart-play/1\ndefault: {schedule: ghost}\n", {"default": self.V2},
@@ -1536,6 +1542,23 @@ class DefaultSetTest(unittest.TestCase):
         self.assertEqual(files, ["animations/a.json", "animations/b.json", "playlists/default.json",
                                  "playlists/rest.json"])
         self.assertIn("the whole catalog (4 files) fits the board's file partition", self.printed)
+
+    def test_the_default_set_option_removes_every_other_file_of_the_output_folder(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        source, out = Path(tmp.name) / "src", Path(tmp.name) / "out"
+        (source / "animations").mkdir(parents=True)
+        (source / "animations" / "a.yaml").write_text(self.ANIMATION)
+        for relative in ("animations/nested/x.json", "animations/notes.txt", "extra/y.json", "readme.txt"):
+            (out / relative).parent.mkdir(parents=True, exist_ok=True)
+            (out / relative).write_text("{}")
+        with contextlib.redirect_stdout(io.StringIO()) as printed, contextlib.redirect_stderr(io.StringIO()) as err:
+            code = pixelart.build(source, out, False, True)
+        self.assertEqual(code, 0, err.getvalue())
+        self.assertEqual(sorted(p.relative_to(out).as_posix() for p in out.rglob("*")),
+                         ["animations", "animations/a.json"])
+        self.assertIn("removed 4 other files", printed.getvalue())
+        self.assertIn("the whole catalog (1 files) fits", printed.getvalue())
 
 
 class SpaceBudgetTest(unittest.TestCase):
@@ -1563,7 +1586,8 @@ class SpaceBudgetTest(unittest.TestCase):
             files.append(relative)
         stdout, stderr = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
-            code = pixelart.check_default_set_space(out, files, self.partitions(partition))
+            code = pixelart.check_default_set_space(
+                out, files, pixelart.partition_size(self.partitions(partition)) // pixelart.BLOCK_SIZE)
         return code, stdout.getvalue(), stderr.getvalue()
 
     def test_the_partition_size_is_read_from_the_spiffs_row(self):
@@ -1594,6 +1618,18 @@ class SpaceBudgetTest(unittest.TestCase):
         files = ["playlists/p.json", "animations/a.json", "animations/b.json"]
         self.assertEqual(pixelart.blocks_needed(out, files), 5 + 2 + 6 + 3)
 
+    def test_a_folder_takes_one_more_metadata_pair_for_every_16_entries(self):
+        self.assertEqual([pixelart.folder_pairs(n) for n in (0, 1, 16, 17, 32, 33, 300)], [1, 1, 1, 2, 2, 3, 19])
+        out = self.folder / "out"
+        (out / "animations").mkdir(parents=True)
+        files = []
+        for index in range(17):
+            (out / "animations" / f"a{index}.json").write_bytes(b"x" * 10)
+            files.append(f"animations/a{index}.json")
+        # Files: 17 blocks. Margin: superblock 2, root 2, animations 2 pairs 4, largest file 1
+        self.assertEqual(pixelart.blocks_needed(out, files), 17 + 2 + 2 + 4 + 1)
+        self.assertEqual(pixelart.blocks_needed(out, files[:16]), 16 + 2 + 2 + 2 + 1)
+
     def test_a_set_that_fits_passes_with_one_line(self):
         # 2 files of 1 block, margin 2 + 6 + 1: 11 blocks, exactly a partition of 44 KiB
         code, printed, err = self.check([100, 100], "44K")
@@ -1620,6 +1656,20 @@ class SpaceBudgetTest(unittest.TestCase):
                     code = pixelart.build(source, out, False, partitions=self.partitions(partition))
                 self.assertEqual(code, expected, err.getvalue())
                 self.assertEqual(len(list((out / "animations").iterdir())), 4)
+
+    def test_an_unreadable_partition_table_fails_the_build_with_its_own_error(self):
+        source, out = self.folder / "src", self.folder / "out"
+        (source / "animations").mkdir(parents=True)
+        (source / "animations" / "a.yaml").write_text("format: pixelart/1\n")
+        for default_set_only in (False, True):
+            with self.subTest(default_set_only=default_set_only):
+                with contextlib.redirect_stdout(io.StringIO()) as printed, \
+                        contextlib.redirect_stderr(io.StringIO()) as err:
+                    code = pixelart.build(source, out, False, default_set_only, self.folder / "missing.csv")
+                self.assertEqual(code, 1)
+                self.assertIn("missing.csv", err.getvalue())
+                self.assertNotIn("does not fit", printed.getvalue() + err.getvalue())
+                self.assertTrue((out / "animations" / "a.json").is_file())
 
     def test_the_upload_image_is_the_default_set_only_when_the_catalog_does_not_fit(self):
         source, out = self.folder / "src", self.folder / "out"
