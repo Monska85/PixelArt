@@ -82,6 +82,16 @@ An invalid play file case expects one of the codes of the [play file validation]
 
 Files are strict JSON in valid UTF-8 and text lengths count characters, as the [format specification](../docs/format/pixelart-v1.md#files) says. The `strict_json_*` cases in `invalid/`, `playlist/invalid/`, `schedule/invalid/` and `play/invalid/` each break one rule (comment, single quotes, unquoted key, a number outside the JSON grammar, a raw control character, data after the value, byte order mark, invalid, overlong or surrogate UTF-8, U+0000 in a text or a key, a fraction or exponent where an integer is required) and expect `structure`. The `name_128_characters` and `name_129_characters` cases use the two-byte character `é`, so the byte count of the name is twice its length.
 
+## Memory cost cases
+
+The [memory cost](../docs/format/pixelart-v1.md#memory-cost) of a case is worked out from its counts. The cases below have one sprite `d` with all its points in one color group and frames that each show `d` once. Such a file has 21 nodes besides its frames and points (the root object and its 5 keys, the 2 texts, the canvas object with its 2 keys and 2 numbers, the sprites object, its key, the sprite object, its key, the points object, its key and the list of positions, and the timeline list), each frame adds 4 nodes (its object, its key, its list and the name), each point 3 nodes (its list and 2 numbers), and an optional top-level field 2 nodes. With `n` frames, `f` such fields and `p` points the cost is 8 × (21 + 4n + 2f + 3p) + 16n + 28n + 3p = 168 + 76n + 16f + 27p.
+
+- `valid/memory_budget_at_limit`: 1 frame, no field, 1,508 points, so 168 + 76 + 40,716 = 40,960, the release budget: no warning.
+- `valid/memory_budget_over`: 4 frames, the field `version`, 1,499 points, so 168 + 304 + 16 + 40,473 = 40,961, one above the budget: the warning `memory_budget`.
+- `valid/points_at_limit` has the same shape with 1 frame and 4,096 points, so 244 + 110,592 = 110,836: it also gets `memory_budget`.
+
+In each case only the point `[0, 0]` is on the canvas; the others have a negative `y`, so every frame lights one pixel. A change to the budget or the weights changes these counts, which are worked out again by hand with the formula; the C++, web app and tool tests read the same files.
+
 ## Null cases
 
 A field that is present is checked even when its value is `null`, as the format specifications say. The `null_*` cases in `invalid/`, `playlist/invalid/`, `schedule/invalid/` and `play/invalid/` each set one field that is present to `null`, optional or required (top-level fields, sprite and part positions, the fields of a `show` entry, the fields of a frame, a frame inside a loop, the playlist fields, the schedule fields, a part of an end, the fields of a play file's `default` and an ID of a list), and expect `structure`. The exception is `null_background`, which expects `unknown_color`, because the format reports a background that is not a color with that diagnostic. The `version_max` and `version_over_max` cases are the pair for the largest `version`, 2147483647.

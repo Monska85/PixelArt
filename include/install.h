@@ -35,7 +35,7 @@ std::vector<std::string> stored_ids(Kind kind);
 enum class Result
 {
   Ok,
-  OutOfMemory,  // the file or its parse does not fit in memory
+  OutOfMemory,  // the file, its parse or the animation it holds does not fit in memory
   StorageError, // the file cannot be read
   Invalid       // the engine rejects it: `diagnostics` says why
 };
@@ -51,6 +51,10 @@ using MemoryProbe = Memory (*)();
 
 // The memory now, from the probe.
 Memory memory();
+
+// Gives the engine the platform's heap measure, so the animation loader refuses an animation whose storage does not
+// fit with `out_of_memory` instead of aborting. Called once at boot, before any file is loaded.
+void begin();
 
 // Whether a file of `size` bytes fits in memory for its validation: one block for the file and
 // room for the parsed document. Always true when memory is not measured.

@@ -363,6 +363,23 @@ Animations can come from any source, including URLs typed by users, so every imp
 
 For reference, the largest current animation (`snow_globe`) is about 4.5 KB with 555 points, 4 sprites and 12 colors.
 
+### Memory cost
+
+The limits above bound each part of a file, but not the memory a board needs to load it: a small file with many JSON values, `show` entries or points can need more memory than an ESP32-C3 has free. The memory cost of a valid file estimates that memory, in bytes, from what the file holds:
+
+memory cost = 8 × nodes + 16 × references + 28 × items + 3 × points
+
+- **nodes**: the JSON nodes of the file as written, every value (object, array, text, number, `true`, `false`, `null`) and every object key. A key written twice counts twice.
+- **references**: the entries of every `show` list, in every frame at every level.
+- **items**: the timeline items, frames and loops at all levels, as counted for their limit.
+- **points**: the points of every sprite, as counted for their limit.
+
+The weights are the bytes an ESP32 uses for each: a slot of the parsed document per node, and what the engine keeps for each reference, item and point while the animation plays. Every implementation computes the same cost.
+
+The release budget is 40,960. A file whose memory cost is over it is still valid: it gets the warning `memory_budget`, and the release tools (`make validate` and `tools/pixelart.py build`) refuse it, so a release only holds animations that the smallest board loads. The budget is below what an ESP32-C3 has free for one load, because the board also holds the file, the animation it plays and the network buffers.
+
+The board does not use the budget: before it stores anything, it compares what the animation needs with its free memory and its largest free block, keeping a reserve for the rest of the firmware. A file that does not fit is refused with the error `out_of_memory`, and the board stays as it was: an upload or an update does not store it, and a stored file is skipped when its turn comes to play. The same error applies when the parsed document itself does not fit. A board with more free memory can therefore load a file over the budget, and any board can refuse a file under it while its memory is short.
+
 ## Validation
 
 Validation runs in the command line tools and in CI, and again on the board, which never trusts a file. Every message names the place of the problem, for example `sprite "tree", point 12: unknown color "gren"`. An implementation keeps at most 32 messages per file, so a file full of mistakes cannot exhaust the board's memory; such a file is still rejected.
@@ -381,6 +398,7 @@ An error rejects the file.
 | `sprite_cycle`       | A composite sprite contains itself, directly or through other sprites.                                                                                                                                                                      |
 | `invalid_angle`      | `rotate` or `spin` is an integer that is not one of -270, -180, -90, 0, 90, 180, 270. A value that is not an integer is `structure`.                                                                                                        |
 | `empty_sprite`       | A sprite has no points, or an empty `parts` list.                                                                                                                                                                                           |
+| `out_of_memory`      | The board has not enough free memory to parse the file or to keep the animation (see [Memory cost](#memory-cost)). The file may be valid: the error depends on the board and the moment, not on the file alone.                             |
 
 ### Warnings
 
@@ -393,6 +411,7 @@ A warning does not reject the file.
 | `no_effect`       | `move` or `spin` is used in a frame without `repeat`.           |
 | `unused_sprite`   | A sprite is never shown, directly or as a part.                 |
 | `unused_color`    | A palette entry is never used.                                  |
+| `memory_budget`   | The [memory cost](#memory-cost) is over the release budget.     |
 
 ## Changes to this format
 

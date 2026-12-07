@@ -26,9 +26,24 @@ constexpr size_t PARSE_MARGIN = 8192;
 Memory platform_memory() { return {platform::free_heap(), platform::max_alloc()}; }
 MemoryProbe memory_probe = platform_memory;
 
+// The platform's measure, not the probe above: the tests that replace it for the size checks keep the loader's
+// check out of their way. The simulator measures nothing, so its loader never refuses an animation for memory.
+pixelart::HeapInfo engine_heap() { return {platform::free_heap(), platform::max_alloc()}; }
+
+// Whether a failed load ran out of memory, in the parse or in the animation's storage: the file may be fine.
+bool ran_out_of_memory(const std::vector<pixelart::Diagnostic> &diagnostics)
+{
+  for (const pixelart::Diagnostic &d : diagnostics)
+    if (d.severity == pixelart::Severity::Error && d.code == "out_of_memory")
+      return true;
+  return false;
+}
+
 } // namespace
 
 Memory memory() { return memory_probe(); }
+
+void begin() { pixelart::set_heap_probe(engine_heap); }
 
 size_t size_limit(Kind kind)
 {
@@ -137,7 +152,9 @@ Result validate(Kind kind, const std::string &path, std::vector<pixelart::Diagno
     pixelart::ServerChoice &target = parsed ? parsed->play : local;
     valid = pixelart::load_play_file(buffer.data.get(), buffer.size, target, diagnostics);
   }
-  return valid ? Result::Ok : Result::Invalid;
+  if (valid)
+    return Result::Ok;
+  return ran_out_of_memory(diagnostics) ? Result::OutOfMemory : Result::Invalid;
 }
 
 Result check(Kind kind, const std::string &path, size_t expected_size, std::vector<pixelart::Diagnostic> &diagnostics,

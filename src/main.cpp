@@ -2,6 +2,7 @@
 
 #include "app.h"
 #include "firmware.h"
+#include "install.h"
 #include "network.h"
 #include "pixel_art.h"
 #include "power.h"
@@ -37,6 +38,7 @@ void setup()
   const bool mounted = storage::begin();
   if (!mounted)
     Serial.println("pixelart: cannot mount the file system");
+  install::begin(); // before the first load of an animation, power::begin() included
   task_sync::begin();
   // The reason of this start, as early as it can read the files: a board that browns out again while it starts
   // still records this start. Before the first frame.

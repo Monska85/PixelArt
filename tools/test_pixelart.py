@@ -10,6 +10,8 @@ import contextlib
 import hashlib
 import io
 import json
+import math
+import re
 import socket
 import sys
 import tempfile
@@ -1478,6 +1480,54 @@ class BuildTest(unittest.TestCase):
             with self.assertRaises(pixelart.BoardError) as e:
                 pixelart.board_put(None, args)
             self.assertEqual(str(e.exception), f"{path}: text with a lone surrogate (U+D800), which UTF-8 cannot hold")
+
+
+ROOT = Path(__file__).resolve().parent.parent
+CONFORMANCE = ROOT / "conformance" / "valid"
+
+
+class MemoryCostTest(unittest.TestCase):
+    """The memory cost and the release budget of docs/format/pixelart-v1.md#memory-cost."""
+
+    def test_the_cost_of_the_boundary_cases_is_the_hand_computed_one(self):
+        # Worked out in conformance/README.md: 244 + 27 x points for one frame, plus 76 a frame and 16 a field
+        cases = {"memory_budget_at_limit": 40960, "memory_budget_over": 40961, "points_at_limit": 110836}
+        for name, cost in cases.items():
+            document = json.loads((CONFORMANCE / f"{name}.json").read_text())
+            self.assertEqual(pixelart.memory_cost(document), cost, name)
+
+    def test_a_small_document_counts_every_node_reference_item_and_point(self):
+        document = {"format": "pixelart/1", "name": "dot", "canvas": {"width": 16, "height": 16},
+                    "sprites": {"d": {"points": {"#ff0000": [[0, 0], [1, 0]]}}},
+                    "timeline": [{"show": ["d", "d"]}, {"loop": 2, "steps": [{"show": ["d"]}]}]}
+        self.assertEqual(pixelart.json_nodes(document), 41)
+        self.assertEqual(pixelart.memory_cost(document), 8 * 41 + 16 * 3 + 28 * 3 + 3 * 2)
+
+    def test_build_refuses_an_animation_over_the_budget_and_keeps_one_at_it(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source, out = Path(folder) / "src", Path(folder) / "out"
+            (source / "animations").mkdir(parents=True)
+            (source / "playlists").mkdir()
+            for name in ("memory_budget_at_limit", "memory_budget_over"):
+                (source / "animations" / f"{name.replace('_', '-')}.json").write_text(
+                    (CONFORMANCE / f"{name}.json").read_text())
+            err = io.StringIO()
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+                self.assertEqual(pixelart.build(source, out, False), 1)
+            self.assertIn("memory-budget-over.json: memory_budget: memory cost 40961 is over the budget of 40960",
+                          err.getvalue())
+            self.assertEqual([p.name for p in (out / "animations").iterdir()], ["memory-budget-at-limit.json"])
+
+    def test_the_constants_are_the_engine_and_web_app_ones(self):
+        header = (ROOT / "lib" / "PixelEngine" / "src" / "pixelart_engine.h").read_text()
+        types_ts = (ROOT / "web" / "src" / "engine" / "types.ts").read_text()
+        for name in ("COST_PER_NODE", "COST_PER_REF", "COST_PER_ITEM", "COST_PER_POINT", "MEMORY_BUDGET"):
+            for text in (header, types_ts):
+                found = re.search(rf"(?:constexpr size_t|export const) {name} = ([0-9* ]+);", text)
+                self.assertIsNotNone(found, name)
+                # A product of integer literals, such as 40 * 1024
+                self.assertEqual(math.prod(int(factor) for factor in found.group(1).split("*")),
+                                 getattr(pixelart, name), name)
 
 
 class RunBoardTest(unittest.TestCase):

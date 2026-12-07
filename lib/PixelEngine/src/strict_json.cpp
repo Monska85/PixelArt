@@ -41,7 +41,8 @@ bool is_space(char c) { return c == ' ' || c == '\t' || c == '\n' || c == '\r'; 
 
 } // namespace
 
-bool check_strict_json(const char *json, size_t length, int max_depth, const char *&reason, size_t &offset)
+bool check_strict_json(const char *json, size_t length, int max_depth, const char *&reason, size_t &offset,
+                       size_t *nodes)
 {
   if (max_depth > 32)
     max_depth = 32;
@@ -51,6 +52,7 @@ bool check_strict_json(const char *json, size_t length, int max_depth, const cha
   Expect expect = Expect::Value;
   bool done = false;
   size_t i = 0;
+  size_t count = 0; // nodes: every value and every key
 
 #define FAIL(why)                                                                                                      \
   do                                                                                                                   \
@@ -119,6 +121,7 @@ bool check_strict_json(const char *json, size_t length, int max_depth, const cha
     if (is_key && c != '"')
       FAIL("object keys must be double-quoted strings");
 
+    count++; // a key, or the start of a value
     if (c == '"')
     {
       i++;
@@ -246,11 +249,13 @@ bool check_strict_json(const char *json, size_t length, int max_depth, const cha
     offset = length;
     return false;
   }
+  if (nodes)
+    *nodes = count;
   return true;
 }
 
 bool parse_document(const char *json, size_t length, size_t max_size, int max_depth, JsonDocument &doc,
-                    const char *&code, std::string &message)
+                    const char *&code, std::string &message, size_t *nodes)
 {
   if (length > max_size)
   {
@@ -261,12 +266,19 @@ bool parse_document(const char *json, size_t length, size_t max_size, int max_de
   code = "structure";
   const char *reason = nullptr;
   size_t offset = 0;
-  if (!check_strict_json(json, length, max_depth, reason, offset))
+  if (!check_strict_json(json, length, max_depth, reason, offset, nodes))
   {
     message = std::string("not valid JSON: ") + reason + " (byte " + std::to_string(offset) + ")";
     return false;
   }
   DeserializationError parse_error = deserializeJson(doc, json, length, DeserializationOption::NestingLimit(max_depth));
+  if (parse_error == DeserializationError::NoMemory)
+  {
+    // ArduinoJson reports a failed allocation instead of aborting: the file may be fine
+    code = "out_of_memory";
+    message = "not enough free memory to parse the file";
+    return false;
+  }
   if (parse_error)
   {
     message = std::string("not valid JSON: ") + parse_error.c_str();

@@ -44,6 +44,37 @@ constexpr int MIN_BRIGHTNESS_PERCENT = 1;
 constexpr int MAX_BRIGHTNESS_PERCENT = 100;
 constexpr int DEFAULT_BRIGHTNESS_PERCENT = 100;
 
+// Memory cost of docs/format/pixelart-v1.md#memory-cost: the bytes an ESP32 needs to parse a file and keep the
+// animation it holds. Each JSON node (value or object key, as written) takes a slot of the parsed document, and
+// every `show` entry, timeline item and point is stored by the engine.
+constexpr size_t COST_PER_NODE = 8;
+constexpr size_t COST_PER_REF = 16;
+constexpr size_t COST_PER_ITEM = 28;
+constexpr size_t COST_PER_POINT = 3;
+// Release budget for the memory cost. An animation above it gets the warning MEMORY_BUDGET_WARNING, and the release
+// check (`make validate`, `tools/pixelart.py build`) refuses it, so a release only holds animations that load on the
+// smallest board. Calibrated on an ESP32-C3: keep equal to MEMORY_BUDGET in web/src/engine/types.ts and
+// tools/pixelart.py, and to the boundary cases memory_budget_* in conformance/valid/.
+constexpr size_t MEMORY_BUDGET = 40 * 1024;
+constexpr const char *MEMORY_BUDGET_WARNING = "memory_budget";
+
+// Heap the board can give the loader, measured by the platform. Both 0 means not measured (the simulator).
+struct HeapInfo
+{
+  size_t free;    // free bytes
+  size_t largest; // largest block that can be allocated
+};
+using HeapProbe = HeapInfo (*)();
+
+// Sets the probe the animation loader asks before it stores anything; nullptr: memory is not measured. The loader
+// then refuses an animation whose storage does not fit next to LOAD_HEAP_RESERVE with the error `out_of_memory`,
+// instead of failing an allocation.
+void set_heap_probe(HeapProbe probe);
+
+// Heap that stays free after the loader has reserved what an animation stores: the loader's own small allocations
+// (names, messages) and the rest of the board. Calibrated on an ESP32-C3.
+constexpr size_t LOAD_HEAP_RESERVE = 8 * 1024;
+
 // Brightness the LEDs receive for a board brightness (0 to 255) and an
 // animation's percentage (1 to 100). Rule of docs/format/pixelart-v1.md#brightness:
 // an animation never switches the matrix off, only a board brightness of 0 does.
@@ -93,6 +124,8 @@ public:
   bool loaded() const { return loaded_; }
   // Percentage of the board brightness, 1 to 100.
   uint8_t brightness() const { return brightness_; }
+  // Memory cost of the loaded file (docs/format/pixelart-v1.md#memory-cost), 0 before a load.
+  size_t memory_cost() const { return memory_cost_; }
 
 private:
   friend class Player;
@@ -168,6 +201,7 @@ private:
 
   bool loaded_ = false;
   uint8_t brightness_ = DEFAULT_BRIGHTNESS_PERCENT;
+  size_t memory_cost_ = 0;
   bool has_background_ = false;
   uint8_t background_ = 0;
   std::vector<Rgb> colors_; // distinct colors, indexed by Point::color

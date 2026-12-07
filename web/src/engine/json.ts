@@ -34,7 +34,8 @@ export const PLAYLIST_JSON_DEPTH = 10;
 export const SCHEDULE_JSON_DEPTH = 10;
 export const PLAY_JSON_DEPTH = 10;
 
-type JsonResult = { ok: true; value: JsonValue } | { ok: false; reason: string };
+/** `nodes` counts every value and every object key as written, a repeated key each time. */
+type JsonResult = { ok: true; value: JsonValue; nodes: number } | { ok: false; reason: string };
 
 const INT64_MIN = -(2n ** 63n);
 const INT64_MAX = 2n ** 63n - 1n;
@@ -54,6 +55,7 @@ function decode(bytes: Uint8Array): string {
 
 class Reader {
   private pos = 0;
+  nodes = 0;
 
   constructor(
     private readonly text: string,
@@ -77,6 +79,7 @@ class Reader {
 
   private value(depth: number): JsonValue {
     if (this.pos >= this.text.length) throw new Failure("unexpected end of the document");
+    this.nodes++;
     const c = this.text[this.pos];
     if (c === "{") return this.object(depth + 1);
     if (c === "[") return this.array(depth + 1);
@@ -109,6 +112,7 @@ class Reader {
       this.skipSpace();
       if (this.text[this.pos] !== '"') throw new Failure("object keys must be double-quoted strings");
       const key = this.string();
+      this.nodes++;
       this.skipSpace();
       if (this.text[this.pos] !== ":") throw new Failure("expected ':' after a key");
       this.pos++;
@@ -227,8 +231,9 @@ class Reader {
 /** Reads one strict JSON document. `maxDepth` is how many containers may nest. */
 export function parseStrictJson(bytes: Uint8Array, maxDepth: number): JsonResult {
   try {
-    const value = new Reader(decode(bytes), maxDepth).parse();
-    return { ok: true, value };
+    const reader = new Reader(decode(bytes), maxDepth);
+    const value = reader.parse();
+    return { ok: true, value, nodes: reader.nodes };
   } catch (error) {
     if (error instanceof Failure) return { ok: false, reason: error.message };
     throw error;

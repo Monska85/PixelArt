@@ -124,7 +124,7 @@ An animation can play softer than the board's brightness setting with the option
 
 2. Add `- animation: my_animation` to `content/playlists/default.yaml`, in the position it should play.
 3. Preview it with `make sim ANIM=my_animation` (then look at `sim-out/sheet.png`) or `make emulate ANIM=my_animation`.
-4. Run `make validate`, which checks every file with the same engine the board uses, then `make upload-content` to send the animations to the board without rebuilding the firmware.
+4. Run `make validate`, which checks every file with the same engine the board uses, then `make upload-content` to send the animations to the board without rebuilding the firmware. `make validate` also refuses an animation whose [memory cost](docs/format/pixelart-v1.md#memory-cost) is over the release budget, one that the smallest board may not load: use fewer JSON values, `show` entries and points.
 
 ## Commands
 

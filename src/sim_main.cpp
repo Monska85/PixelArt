@@ -49,6 +49,14 @@ int validate()
     pixelart::Animation animation;
     std::vector<pixelart::Diagnostic> diagnostics;
     bool loaded = load_stored_animation(id, animation, diagnostics);
+    // The release budget: an animation over it may not load on the smallest board, so a release refuses it
+    // (docs/format/pixelart-v1.md#memory-cost).
+    for (pixelart::Diagnostic &d : diagnostics)
+      if (d.code == pixelart::MEMORY_BUDGET_WARNING)
+      {
+        d.severity = pixelart::Severity::Error;
+        loaded = false;
+      }
     if (loaded)
       valid_ids.insert(id);
     print(animation_file(id), loaded, diagnostics, errors);

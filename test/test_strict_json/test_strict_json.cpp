@@ -144,6 +144,18 @@ static void test_code_points()
   TEST_ASSERT_EQUAL(4, pixelart::utf8_code_points("a\xC3\xA9\xE2\x82\xAC\xF0\x9F\x98\x80"));
 }
 
+// Every value and every key, as written: a repeated key counts each time.
+static void test_counts_nodes()
+{
+  const char *reason;
+  size_t offset, nodes = 0;
+  const std::string json = R"({"a":[1,2,{}],"b":null,"a":"x"})";
+  TEST_ASSERT_TRUE(check_strict_json(json.data(), json.size(), 32, reason, offset, &nodes));
+  TEST_ASSERT_EQUAL(10, nodes); // object, 3 keys, list, 1, 2, {}, null, "x"
+  TEST_ASSERT_TRUE(check_strict_json("7", 1, 32, reason, offset, &nodes));
+  TEST_ASSERT_EQUAL(1, nodes);
+}
+
 void setUp() {}
 void tearDown() {}
 
@@ -162,5 +174,6 @@ int main(int, char **)
   RUN_TEST(test_mixed_brackets_are_matched);
   RUN_TEST(test_error_message_and_offset);
   RUN_TEST(test_code_points);
+  RUN_TEST(test_counts_nodes);
   return UNITY_END();
 }

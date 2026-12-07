@@ -8,6 +8,7 @@
 #pragma once
 
 #include <pixel_codec.h>
+#include <pixelart_engine.h>
 #include <sim.h>
 
 #include <cstdio>
@@ -71,6 +72,7 @@ struct TempData
     storage::set_fail_writes(false);
     storage::set_read_all_failure(storage::ReadResult::Ok);
     install::set_memory_probe(nullptr);
+    pixelart::set_heap_probe(nullptr);
     settings::fail_brightness_saves(false);
     settings::fail_playlist_saves_after(-1);
     settings::fail_play_saves_after(-1);
@@ -110,6 +112,24 @@ inline std::string dot_animation(const char *color, int frames = 1, int ms = 100
          std::to_string(ms) + (brightness ? ",\"brightness\":" + std::to_string(brightness) : std::string()) +
          R"(,"sprites":{"d":{"points":{")" + color + R"(":[[0,0]]}}},"timeline":[)" + timeline + "]}";
 }
+
+// A valid animation small in bytes that stores many sprite references: `frames` frames that each show the dot
+// `refs` times (at most 32). 32 frames of 32 make 1,024 references, 16 KiB of storage on the host.
+inline std::string many_refs_animation(int frames = 32, int refs = 32)
+{
+  std::string show;
+  for (int i = 0; i < refs; i++)
+    show += std::string(i ? "," : "") + "\"d\"";
+  std::string timeline;
+  for (int i = 0; i < frames; i++)
+    timeline += std::string(i ? "," : "") + "{\"show\":[" + show + "]}";
+  return R"({"format":"pixelart/1","name":"refs","canvas":{"width":16,"height":16},)"
+         R"("sprites":{"d":{"points":{"#ff0000":[[0,0]]}}},"timeline":[)" +
+         timeline + "]}";
+}
+
+// A heap of 16 KiB for the animation loader: the dot animations fit, many_refs_animation() does not.
+inline pixelart::HeapInfo small_heap() { return {16 * 1024, 16 * 1024}; }
 
 // A 147 byte animation, the one the upload tests send.
 inline const std::string DOT =
