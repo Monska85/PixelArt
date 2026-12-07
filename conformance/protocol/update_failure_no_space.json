@@ -1,5 +1,5 @@
 {
-  "description": "An animation that would leave less than the 32 KiB reserve free fails with no_space and the update goes on: 9 blocks, red leaves exactly 8 and installs, green would leave 7",
+  "description": "A new animation that would leave less than the 32 KiB reserve free fails with no_space and the update goes on: 9 blocks, red leaves exactly 8 and installs, green would leave 7",
   "capacity": 36864,
   "update_source": {
     "files": {

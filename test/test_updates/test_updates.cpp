@@ -490,7 +490,7 @@ static void test_the_plan_installs_schedules_before_playlists()
   TEST_ASSERT_EQUAL(1024, size_limit(Kind::Play));
 }
 
-static void test_the_plan_installs_play_files_before_schedules()
+static void test_the_plan_installs_play_files_after_schedules()
 {
   Manifest m;
   TEST_ASSERT_TRUE(reads(add_play(manifest_with_schedules(anim_entry("a", "animations/a.json", "10", HEX_A), "",
@@ -505,18 +505,18 @@ static void test_the_plan_installs_play_files_before_schedules()
                                            return kind == Kind::Play; // a stored play file with another digest
                                          });
   TEST_ASSERT_EQUAL(3, plan.size());
-  TEST_ASSERT_TRUE(plan[0].kind == Kind::Play && plan[0].id == "default" && plan[0].replace);
-  TEST_ASSERT_EQUAL_STRING("play/default.json", plan[0].file.c_str());
-  TEST_ASSERT_TRUE(plan[1].kind == Kind::Schedule && !plan[1].replace);
+  TEST_ASSERT_TRUE(plan[0].kind == Kind::Schedule && !plan[0].replace);
+  TEST_ASSERT_TRUE(plan[1].kind == Kind::Play && plan[1].id == "default" && plan[1].replace);
+  TEST_ASSERT_EQUAL_STRING("play/default.json", plan[1].file.c_str());
   TEST_ASSERT_TRUE(plan[2].kind == Kind::Animation);
 }
 
-static void test_the_plan_installs_play_files_schedules_playlists_then_animations()
+static void test_the_plan_installs_schedules_playlists_the_play_file_then_animations()
 {
-  TEST_ASSERT_EQUAL(0, install_rank(Kind::Play));
-  TEST_ASSERT_EQUAL(1, install_rank(Kind::ScheduleV2));
-  TEST_ASSERT_EQUAL(2, install_rank(Kind::Schedule));
-  TEST_ASSERT_EQUAL(3, install_rank(Kind::Playlist));
+  TEST_ASSERT_EQUAL(0, install_rank(Kind::ScheduleV2));
+  TEST_ASSERT_EQUAL(1, install_rank(Kind::Schedule));
+  TEST_ASSERT_EQUAL(2, install_rank(Kind::Playlist));
+  TEST_ASSERT_EQUAL(3, install_rank(Kind::Play));
   TEST_ASSERT_EQUAL(4, install_rank(Kind::Animation));
   std::string json = add_play(manifest_with_schedules(anim_entry("a2", "animations/a2.json", "10", HEX_A) + "," +
                                                           anim_entry("a1", "animations/a1.json", "11", HEX_A),
@@ -532,8 +532,8 @@ static void test_the_plan_installs_play_files_schedules_playlists_then_animation
                                            return false;
                                          });
   TEST_ASSERT_EQUAL(6, plan.size());
-  const Kind kinds[] = {Kind::Play, Kind::ScheduleV2, Kind::Schedule, Kind::Playlist, Kind::Animation, Kind::Animation};
-  const char *ids[] = {"default", "v", "s", "p", "a2", "a1"}; // each kind in manifest order
+  const Kind kinds[] = {Kind::ScheduleV2, Kind::Schedule, Kind::Playlist, Kind::Play, Kind::Animation, Kind::Animation};
+  const char *ids[] = {"v", "s", "p", "default", "a2", "a1"}; // each kind in manifest order
   for (size_t i = 0; i < 6; i++)
   {
     TEST_ASSERT_TRUE_MESSAGE(plan[i].kind == kinds[i], ids[i]);
@@ -840,6 +840,7 @@ public:
   std::map<std::string, std::string> manifests; // URL to manifest, for the URLs that differ from manifest_text
   std::map<std::string, Error> download_errors;
   std::map<std::string, std::string> stored; // "a:id" or "p:id" to SHA-256
+  std::map<std::string, size_t> sizes;       // size of a stored file by the same key, 0 when not given
   std::map<std::string, Error> install_errors;
   size_t free_bytes = 100000;
   bool time_known = false;
@@ -921,6 +922,14 @@ public:
     if (it == stored.end())
       return false;
     sha256 = it->second;
+    return true;
+  }
+  bool stored_size(Kind kind, const std::string &id, size_t &bytes) override
+  {
+    const std::string key = fake_key(kind, id);
+    if (!stored.count(key))
+      return false;
+    bytes = sizes.count(key) ? sizes[key] : 0;
     return true;
   }
   bool free_space(size_t &bytes) override
@@ -1111,7 +1120,7 @@ static void test_a_paged_catalog_installs_in_the_same_order_as_the_legacy_lists(
   settle(u, 0);
   TEST_ASSERT_TRUE(u.status().result == Error::None);
   TEST_ASSERT_EQUAL(0, u.status().files);
-  const char *order[] = {"d:default", "v:v", "s:s", "p:list", "a:b", "a:a"}; // each kind in catalog order
+  const char *order[] = {"v:v", "s:s", "p:list", "d:default", "a:b", "a:a"}; // each kind in catalog order
   TEST_ASSERT_EQUAL(6, host.installed.size());
   for (size_t i = 0; i < 6; i++)
     TEST_ASSERT_EQUAL_STRING(order[i], host.installed[i].c_str());
@@ -1273,7 +1282,7 @@ static void test_an_installation_downloads_checks_and_stores_every_file_and_coun
   TEST_ASSERT_EQUAL(1, host.max_work_depth);
 }
 
-static void test_a_play_file_is_downloaded_before_the_other_files_and_counts_in_the_files()
+static void test_a_play_file_is_downloaded_after_its_schedules_and_playlists_and_counts_in_the_files()
 {
   FakeHost host;
   serve(host, {{"a", "AAA"}}, {{"p", "PPPPPP"}});
@@ -1296,11 +1305,11 @@ static void test_a_play_file_is_downloaded_before_the_other_files_and_counts_in_
   settle(u, 10);
   TEST_ASSERT_EQUAL(0, u.status().files);
   TEST_ASSERT_EQUAL(4, host.installed.size());
-  TEST_ASSERT_EQUAL_STRING("d:default", host.installed[0].c_str());
-  TEST_ASSERT_EQUAL_STRING("s:s", host.installed[1].c_str());
-  TEST_ASSERT_EQUAL_STRING("p:p", host.installed[2].c_str());
+  TEST_ASSERT_EQUAL_STRING("s:s", host.installed[0].c_str());
+  TEST_ASSERT_EQUAL_STRING("p:p", host.installed[1].c_str());
+  TEST_ASSERT_EQUAL_STRING("d:default", host.installed[2].c_str());
   TEST_ASSERT_EQUAL_STRING("a:a", host.installed[3].c_str());
-  TEST_ASSERT_EQUAL_STRING((BASE + "play/default.json").c_str(), host.downloaded[0].c_str());
+  TEST_ASSERT_EQUAL_STRING((BASE + "play/default.json").c_str(), host.downloaded[2].c_str());
 }
 
 static void test_cancelling_stops_an_installation_without_counting_a_failure()
@@ -1449,6 +1458,44 @@ static void test_an_animation_leaves_32_kib_free_and_the_other_files_need_only_t
   settle(w, 0);
   TEST_ASSERT_EQUAL(1, exact.installed.size());
   TEST_ASSERT_TRUE(w.status().result == Error::None);
+}
+
+// Installs one animation `a` of `size` bytes over a stored copy of `old_size` bytes (none when 0) with `free` bytes
+// free, and returns the result.
+static Error replace_animation(size_t size, size_t old_size, size_t free)
+{
+  FakeHost host;
+  serve(host, {{"a", std::string(size, 'a')}});
+  if (old_size)
+  {
+    host.stored["a:a"] = "old";
+    host.sizes["a:a"] = old_size;
+  }
+  host.free_bytes = free;
+  Updater u(host);
+  u.configure(config());
+  check(u);
+  u.request_install();
+  settle(u, 0);
+  TEST_ASSERT_EQUAL(u.status().result == Error::None ? 1 : 0, host.installed.size());
+  return u.status().result;
+}
+
+static void test_an_animation_replacement_counts_the_blocks_its_old_copy_frees()
+{
+  // Same block count, 4,096 bytes free: room for the new copy next to the old one, and the swap adds no block.
+  TEST_ASSERT_TRUE(replace_animation(4000, 100, 4096) == Error::None);
+  // Smaller in blocks: never held back by the reserve either.
+  TEST_ASSERT_TRUE(replace_animation(4096, 8192, 4096) == Error::None);
+  // The new copy needs its own blocks next to the old one, whatever the swap frees.
+  TEST_ASSERT_TRUE(replace_animation(4000, 100, 4095) == Error::NoSpace);
+  TEST_ASSERT_TRUE(replace_animation(4097, 8192, 4096) == Error::NoSpace);
+  // Growing by one block: the free space after the swap (free + old - new) must be at least 32 KiB.
+  TEST_ASSERT_TRUE(replace_animation(8192, 4096, 32768 + 4096) == Error::None);
+  TEST_ASSERT_TRUE(replace_animation(8192, 4096, 32768 + 4095) == Error::NoSpace);
+  // A new animation counts no old copy.
+  TEST_ASSERT_TRUE(replace_animation(4096, 0, 32768 + 4096) == Error::None);
+  TEST_ASSERT_TRUE(replace_animation(4096, 0, 32768 + 4095) == Error::NoSpace);
 }
 
 static void test_an_installation_that_stores_animations_counts_once_for_a_new_choice()
@@ -4254,8 +4301,8 @@ int main(int, char **)
   RUN_TEST(test_redirects_never_leave_https_for_http_and_http_needs_permission);
   RUN_TEST(test_the_plan_adds_replaces_and_skips_with_playlists_before_animations);
   RUN_TEST(test_the_plan_installs_schedules_before_playlists);
-  RUN_TEST(test_the_plan_installs_play_files_before_schedules);
-  RUN_TEST(test_the_plan_installs_play_files_schedules_playlists_then_animations);
+  RUN_TEST(test_the_plan_installs_play_files_after_schedules);
+  RUN_TEST(test_the_plan_installs_schedules_playlists_the_play_file_then_animations);
   RUN_TEST(test_a_firmware_is_available_when_newer_for_this_board_and_not_skipped);
   RUN_TEST(test_the_first_check_comes_5_minutes_after_the_first_address);
   RUN_TEST(test_the_next_check_follows_check_hours_with_up_to_10_minutes_of_delay);
@@ -4270,12 +4317,13 @@ int main(int, char **)
   RUN_TEST(test_nothing_is_checked_when_updates_are_off_or_the_board_is_offline);
   RUN_TEST(test_a_check_on_request_runs_at_once_and_a_second_one_is_refused_while_busy);
   RUN_TEST(test_an_installation_downloads_checks_and_stores_every_file_and_counts_failures);
-  RUN_TEST(test_a_play_file_is_downloaded_before_the_other_files_and_counts_in_the_files);
+  RUN_TEST(test_a_play_file_is_downloaded_after_its_schedules_and_playlists_and_counts_in_the_files);
   RUN_TEST(test_cancelling_stops_an_installation_without_counting_a_failure);
   RUN_TEST(test_a_file_the_loop_task_discards_ends_the_installation_quietly);
   RUN_TEST(test_an_installation_that_was_asked_for_does_not_start_after_a_cancel);
   RUN_TEST(test_a_file_is_refused_for_its_size_checksum_or_the_free_space_without_stopping_the_update);
   RUN_TEST(test_an_animation_leaves_32_kib_free_and_the_other_files_need_only_their_own_blocks);
+  RUN_TEST(test_an_animation_replacement_counts_the_blocks_its_old_copy_frees);
   RUN_TEST(test_an_installation_that_stores_animations_counts_once_for_a_new_choice);
   RUN_TEST(test_a_manifest_shaped_like_release_py_output_is_accepted);
   RUN_TEST(test_a_bad_manifest_is_a_failed_check_that_forgets_the_last_plan);

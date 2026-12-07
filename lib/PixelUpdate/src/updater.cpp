@@ -23,8 +23,8 @@ constexpr size_t MAX_VERSION_SIZE = 64;
 
 constexpr size_t round_up_to_block(size_t size) { return (size + BLOCK_SIZE - 1) / BLOCK_SIZE * BLOCK_SIZE; }
 
-// The free space an animation must leave (docs/board/wifi-and-updates-v1.md#animation-updates): room for the largest
-// playlist, schedule or play file next to its old copy, and the same again for new ones. 2 x 16 KiB = 32 KiB.
+// The free space an animation that adds blocks must leave (docs/board/wifi-and-updates-v1.md#animation-updates): room
+// for about two of the largest playlists, schedules or play files. 2 x 16 KiB = 32 KiB.
 constexpr size_t SMALL_FILE_ROOM = round_up_to_block(
     std::max({pixelart::MAX_PLAYLIST_FILE_SIZE, pixelart::MAX_SCHEDULE_FILE_SIZE, pixelart::MAX_PLAY_FILE_SIZE}));
 constexpr size_t ANIMATION_RESERVE = 2 * SMALL_FILE_ROOM;
@@ -540,9 +540,21 @@ Error Updater::install_file(const PlanItem &item)
   size_t free_bytes = 0;
   if (!host_.free_space(free_bytes))
     return Error::StorageError;
-  // An animation leaves room for the playlists, schedules and play files of later updates.
-  if (free_bytes < round_up_to_block(item.size) + (item.kind == Kind::Animation ? ANIMATION_RESERVE : 0))
+  // The new copy is written next to the stored one, so it needs its own blocks free.
+  const size_t new_blocks = round_up_to_block(item.size);
+  if (free_bytes < new_blocks)
     return Error::NoSpace;
+  // An animation that adds blocks, counting those the rename frees, leaves room for the playlists, schedules and play
+  // files of later updates. One that does not grow in whole blocks is never held back by the reserve.
+  if (item.kind == Kind::Animation)
+  {
+    size_t old_size = 0;
+    if (!host_.stored_size(item.kind, item.id, old_size))
+      old_size = 0; // a new file
+    const size_t old_blocks = round_up_to_block(old_size);
+    if (new_blocks > old_blocks && free_bytes + old_blocks < new_blocks + ANIMATION_RESERVE)
+      return Error::NoSpace;
+  }
   std::string url;
   if (!resolve_file_url(source_, item.file, url))
     return Error::BadManifest;

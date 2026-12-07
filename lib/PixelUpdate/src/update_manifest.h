@@ -35,9 +35,11 @@ enum class Kind
   Play
 };
 
-// The order in which a board installs the kinds of an update: the files that say what to play come before the
-// animations, so a board that runs out of space still has its play file, schedules and playlists.
-constexpr Kind INSTALL_ORDER[] = {Kind::Play, Kind::ScheduleV2, Kind::Schedule, Kind::Playlist, Kind::Animation};
+// The order in which a board installs the kinds of an update: format 2 schedules, format 1 schedules, playlists,
+// the play file, then animations. The files that say what to play come before the animations, so a board that runs out
+// of space still has them, and the play file comes after the schedules and playlists it names, so an installation that
+// stops early never leaves a new play file naming files that did not arrive.
+constexpr Kind INSTALL_ORDER[] = {Kind::ScheduleV2, Kind::Schedule, Kind::Playlist, Kind::Play, Kind::Animation};
 
 // The position of `kind` in INSTALL_ORDER.
 constexpr size_t install_rank(Kind kind)

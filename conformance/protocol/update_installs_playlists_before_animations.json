@@ -1,6 +1,12 @@
 {
-  "description": "The playlists install before the animations: with one free block the playlist is stored and the animation fails with no_space",
-  "capacity": 4096,
+  "description": "Only the install order decides what is stored: 4 blocks with red stored leave 3 free, which the format 2 schedule, the format 1 schedule and the playlist take in that order, so the play file and red's new version of the same block count find no block and fail with no_space. Any order that installs the play file or the animations before the playlist stores them instead",
+  "capacity": 16384,
+  "settings": {
+    "update_mode": "notify"
+  },
+  "files": {
+    "animations/red.json": "{\"format\":\"pixelart/1\",\"name\":\"Red\",\"canvas\":{\"width\":16,\"height\":16},\"sprites\":{\"dot\":{\"points\":[[7,7,\"#800000\"]]}},\"timeline\":[{\"show\":[\"dot\"]}]}"
+  },
   "update_source": {
     "files": {
       "manifest.json": {
@@ -26,11 +32,38 @@
               "size": 111,
               "sha256": "4d7c5f0920e8461637b0061cd29228341ec4f21dc54f9a1a232837aabcb9e034"
             }
+          ],
+          "schedules": [
+            {
+              "id": "seasons",
+              "file": "schedules/seasons.json",
+              "size": 53,
+              "sha256": "55ff69b8459931a515fb6e3e221c1bfd8913bfa157714ae5124bf5ae421747bc"
+            }
+          ],
+          "schedules_v2": [
+            {
+              "id": "spring",
+              "file": "schedules-v2/spring.json",
+              "size": 53,
+              "sha256": "6a7294ba2aa0b7be3824dc6bbf79de19b66f1036f531d9c19d0dfbb848b55d21"
+            }
+          ],
+          "play": [
+            {
+              "id": "default",
+              "file": "play/default.json",
+              "size": 62,
+              "sha256": "a20500785483ee83b810665634b313e58ca6fbcd85c6f4751a4898a3f457886b"
+            }
           ]
         }
       },
       "animations/red.json": "{\"format\":\"pixelart/1\",\"name\":\"Red\",\"canvas\":{\"width\":16,\"height\":16},\"sprites\":{\"dot\":{\"points\":[[7,7,\"#ff0000\"]]}},\"timeline\":[{\"show\":[\"dot\"]}]}",
-      "playlists/night.json": "{\"format\":\"pixelart-playlist/1\",\"canvas\":{\"width\":16,\"height\":16},\"name\":\"Night\",\"items\":[{\"animation\":\"red\"}]}"
+      "playlists/night.json": "{\"format\":\"pixelart-playlist/1\",\"canvas\":{\"width\":16,\"height\":16},\"name\":\"Night\",\"items\":[{\"animation\":\"red\"}]}",
+      "schedules/seasons.json": "{\"format\":\"pixelart-schedule/1\",\"fallback\":[\"night\"]}",
+      "schedules-v2/spring.json": "{\"format\":\"pixelart-schedule/2\",\"fallback\":[\"night\"]}",
+      "play/default.json": "{\"format\":\"pixelart-play/1\",\"default\":{\"playlists\":[\"night\"]}}"
     }
   },
   "steps": [
@@ -81,6 +114,7 @@
           "mode": "auto",
           "source": "fallback",
           "schedule": null,
+          "schedule_format": 0,
           "reason": "no_schedule",
           "entry": null,
           "playlists": [
@@ -95,17 +129,20 @@
           "last_check": 0,
           "last_result": "no_space",
           "last_detail": null,
-          "failed_files": 1,
+          "failed_files": 2,
           "firmware": null,
-          "files": 1,
+          "files": 2,
           "last_install": null
         }
       }
     },
     {
       "expect_files": {
+        "schedules-v2/spring.json": "{\"format\":\"pixelart-schedule/2\",\"fallback\":[\"night\"]}",
+        "schedules/seasons.json": "{\"format\":\"pixelart-schedule/1\",\"fallback\":[\"night\"]}",
         "playlists/night.json": "{\"format\":\"pixelart-playlist/1\",\"canvas\":{\"width\":16,\"height\":16},\"name\":\"Night\",\"items\":[{\"animation\":\"red\"}]}",
-        "animations/red.json": null,
+        "play/default.json": null,
+        "animations/red.json": "{\"format\":\"pixelart/1\",\"name\":\"Red\",\"canvas\":{\"width\":16,\"height\":16},\"sprites\":{\"dot\":{\"points\":[[7,7,\"#800000\"]]}},\"timeline\":[{\"show\":[\"dot\"]}]}",
         "update.tmp": null
       }
     }

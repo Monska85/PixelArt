@@ -111,6 +111,8 @@ public:
   virtual void discard_download() = 0;
   // SHA-256 of a stored file, false when the file is not stored.
   virtual bool stored_digest(Kind kind, const std::string &id, std::string &sha256) = 0;
+  // Size in bytes of a stored file, false when the file is not stored.
+  virtual bool stored_size(Kind kind, const std::string &id, size_t &bytes) = 0;
   // Free bytes of the file system, false when they cannot be read.
   virtual bool free_space(size_t &bytes) = 0;
   // The local time as minutes after midnight, false when the time is not known.
