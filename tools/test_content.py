@@ -28,14 +28,11 @@ class DefaultSetSpaceTest(unittest.TestCase):
     def test_the_default_set_of_the_content_fits_the_board_partition(self):
         with tempfile.TemporaryDirectory() as folder:
             out = Path(folder)
-            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-                pixelart.build(CONTENT, out, False)
-            files = pixelart.default_set(out)
-            self.assertIn("playlists/default.json", files)
             stderr = io.StringIO()
             with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(stderr):
-                code = pixelart.check_default_set_space(out, files)
+                code = pixelart.build(CONTENT, out, False)
             self.assertEqual(code, 0, stderr.getvalue())
+            self.assertIn("playlists/default.json", pixelart.default_set(out))
 
 
 if __name__ == "__main__":
