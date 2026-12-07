@@ -27,6 +27,10 @@ export PIXELART_JOBS = $(JOBS)
 # The simulator's --ws starts tools/ws_bridge.py with this Python, the one the other tools use
 export PIXELART_PYTHON = $(PYTHON)
 SIM := .pio/build/native/program
+# The content a USB upload writes: only the default set, which the build keeps within the board's file partition.
+# PlatformIO's uploadfs reads it through PLATFORMIO_DATA_DIR; data/ keeps the full catalog.
+BOARD_DATA := $(CURDIR)/.pio/data-board
+UPLOADFS = PLATFORMIO_DATA_DIR="$(BOARD_DATA)" $(NICED) pio run -j $(JOBS) -e $(BOARD) -t uploadfs
 CPP_SOURCES = $(shell find src include test lib -name '*.cpp' -o -name '*.h')
 
 ANIM_ARG := $(if $(ANIM),--anim $(ANIM),)
@@ -37,7 +41,7 @@ WS_ARG := $(if $(WS),--ws,)
 .NOTPARALLEL:
 
 .DEFAULT_GOAL := help
-.PHONY: help data validate build build-all upload upload-firmware upload-content monitor flash mirror sim-build sim \
+.PHONY: help data board-data validate build build-all upload upload-firmware upload-content monitor flash mirror sim-build sim \
 	sim-list sim-play emulate serve sim-open release-firmware release-content release-site test tools-test format format-check web-install web-dev web-build web-test \
 	web-e2e web-size web-screenshots web-screenshots-update check clean
 
@@ -46,8 +50,11 @@ help: ## Show this help
 	@echo ""
 	@echo "Variables: BOARD=$(BOARD) (esp32c3, esp32, esp32s3)  ANIM=name[,name]  OUT=$(OUT)  SITE=$(SITE)  ARGS=extra simulator options  WS=1 (emulate with the WebSocket)  PORT=$(PORT) (serve)  PYTHON=$(PYTHON)  JOBS=$(JOBS) (parallel jobs)  NICE=$(NICE) (priority of the heavy steps)"
 
-data: ## Build data/ (the board's files) from content/animations/, content/playlists/, content/schedules/ and content/play.yaml
+data: ## Build data/ (every board file of the catalog) from content/, failing when the default set is over the board's file partition
 	$(PYTHON) tools/pixelart.py build
+
+board-data: ## Build .pio/data-board/, the default set (play file, its schedule, their playlists and animations) a USB upload writes
+	$(PYTHON) tools/pixelart.py build --default-set --out "$(BOARD_DATA)"
 
 validate: data sim-build ## Check every animation, playlist and schedule with the board's engine
 	$(NICED) $(SIM) --validate
@@ -58,26 +65,26 @@ build: ## Build the firmware for BOARD
 build-all: ## Build the firmware for every board
 	$(NICED) pio run -j $(JOBS) -e esp32c3 -e esp32 -e esp32s3
 
-upload: data ## Flash the firmware and the content (animations, playlists, schedules and the play file) of this working tree to BOARD
+upload: board-data ## Flash the firmware and the default set of this working tree's content (see board-data) to BOARD
 	$(NICED) pio run -j $(JOBS) -e $(BOARD) -t upload
-	$(NICED) pio run -j $(JOBS) -e $(BOARD) -t uploadfs
+	$(UPLOADFS)
 
 upload-firmware: ## Flash only the firmware, keeping the animations, playlists, schedules and the play file on the board
 	$(NICED) pio run -j $(JOBS) -e $(BOARD) -t upload
 
-upload-content: data ## Flash only the animations, playlists, schedules and the play file, keeping the firmware
-	$(NICED) pio run -j $(JOBS) -e $(BOARD) -t uploadfs
+upload-content: board-data ## Flash only the default set of the content (see board-data), keeping the firmware
+	$(UPLOADFS)
 
 monitor: ## Open the serial monitor
 	pio device monitor -e $(BOARD)
 
-flash: ## Flash the firmware and the content, then open the serial monitor
+flash: ## Flash the firmware and the default set of the content, then open the serial monitor
 	$(MAKE) --no-print-directory upload
 	$(MAKE) --no-print-directory monitor
 
-mirror: data ## Flash with the frame mirror on, then watch the matrix live in the terminal
+mirror: board-data ## Flash with the frame mirror on, then watch the matrix live in the terminal
 	PLATFORMIO_BUILD_FLAGS=-DPIXELART_MIRROR $(NICED) pio run -j $(JOBS) -e $(BOARD) -t upload
-	$(NICED) pio run -j $(JOBS) -e $(BOARD) -t uploadfs
+	$(UPLOADFS)
 	pio device monitor -e $(BOARD)
 
 sim-build: ## Build the host simulator

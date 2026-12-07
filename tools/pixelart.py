@@ -74,6 +74,12 @@ ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")
 KINDS = {"animations": "pixelart-1.schema.json", "playlists": "playlist-1.schema.json", "schedules": "schedule-1.schema.json"}
 PLAY_FILE = "play.yaml"
 PLAY_SCHEMA = "play-1.schema.json"
+# The board's file partition (LittleFS, in the partition named spiffs) and how the default set is counted in it
+PARTITIONS = ROOT / "partitions.csv"
+FILES_PARTITION = "spiffs"
+BLOCK_SIZE = 4096  # a LittleFS block: every stored file takes at least one
+SUPERBLOCK_BLOCKS = 2
+DIRECTORY_BLOCKS = 2  # a LittleFS directory is a pair of blocks
 
 
 class StrictLoader(yaml.SafeLoader):
@@ -713,7 +719,9 @@ def remove_stale_outputs(out, outputs):
     return removed
 
 
-def build(source, out, use_schema):
+def build(source, out, use_schema, default_set_only=False, partitions=PARTITIONS):
+    """Builds <source> into <out> and checks that the default set fits the board's file partition. With
+    default_set_only, <out> keeps only the default set: the image a USB upload writes."""
     validators = {}
     play_validator = None
     if use_schema:
@@ -803,7 +811,115 @@ def build(source, out, use_schema):
     removed = remove_stale_outputs(out, outputs)
     print(f"pixelart: wrote {written} files to {out}" + (f", removed {removed} stale" if removed else "")
           + (f", {errors} failed" if errors else ""))
-    return 1 if errors else 0
+    files = default_set(out)
+    if default_set_only:
+        removed = remove_stale_outputs(out, set(files))
+        print(f"pixelart: kept the {len(files)} files of the default set in {out}"
+              + (f", removed {removed} others" if removed else ""))
+    full = check_default_set_space(out, files, partitions)
+    return 1 if errors or full else 0
+
+
+# ---- default set: what a board plays by default, and the space it takes in the board's file partition ----
+
+def _read_board_file(path):
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return document if isinstance(document, dict) else None
+
+
+def _dicts(document, key):
+    """The objects in the list <key> of <document>, nothing when either is missing or of another type."""
+    value = document.get(key) if isinstance(document, dict) else None
+    return [v for v in value if isinstance(v, dict)] if isinstance(value, list) else []
+
+
+def _ids(value):
+    return [v for v in value if isinstance(v, str) and ID_PATTERN.fullmatch(v)] if isinstance(value, list) else []
+
+
+def default_set(out):
+    """The files of the built folder <out> that a board plays by default, as paths relative to <out>: the play file,
+    the schedule it names (format 1 and 2 copies), every playlist that schedule names in its entries, hour windows
+    and fallback or that the play file names, the playlist default, and every animation of those playlists. Without
+    a play file it follows the board's own rule: the schedule default if built, else the playlist default. A named
+    file that is not in <out> is skipped: the build warns about it elsewhere."""
+    files = set()
+
+    def add(relative):
+        document = _read_board_file(out / relative)
+        if document is not None:
+            files.add(relative)
+        return document
+
+    playlists = {"default"}
+    schedule = None
+    play = add("play/default.json")
+    if play is not None:
+        choice = play["default"] if isinstance(play.get("default"), dict) else {}
+        if isinstance(choice.get("schedule"), str) and ID_PATTERN.fullmatch(choice["schedule"]):
+            schedule = choice["schedule"]
+        playlists.update(_ids(choice.get("playlists")))
+    elif (out / "schedules" / "default.json").is_file() or (out / "schedules-v2" / "default.json").is_file():
+        schedule = "default"
+    if schedule is not None:
+        for folder in ("schedules", "schedules-v2"):
+            document = add(f"{folder}/{schedule}.json")
+            if document is None:
+                continue
+            playlists.update(_ids(document.get("fallback")))
+            for entry in _dicts(document, "entries"):
+                playlists.update(_ids(entry.get("playlists")))
+                for window in _dicts(entry, "hours"):
+                    playlists.update(_ids(window.get("playlists")))
+    for playlist in sorted(playlists):
+        for animation in _ids([item.get("animation") for item in _dicts(add(f"playlists/{playlist}.json"), "items")]):
+            add(f"animations/{animation}.json")
+    return sorted(files)
+
+
+def partition_size(path=PARTITIONS, name=FILES_PARTITION):
+    """The size in bytes of the partition <name> in the partition table <path> (ESP-IDF CSV: hex, decimal, K or M)."""
+    for line in path.read_text(encoding="utf-8").splitlines():
+        fields = [field.strip() for field in line.split("#", 1)[0].split(",")]
+        if len(fields) >= 5 and fields[0] == name:
+            size = fields[4]
+            scale = {"K": 1024, "M": 1024 * 1024}.get(size[-1:].upper(), 1)
+            return int(size[:-1] if scale > 1 else size, 0) * scale
+    raise ValueError(f"{path}: no partition named {name}")
+
+
+def file_blocks(size):
+    return max(1, -(-size // BLOCK_SIZE))
+
+
+def blocks_needed(out, files):
+    """The blocks the files take on the board, with a margin: the LittleFS superblock, a directory pair for the root
+    and for each folder, and the largest file again, because an installation keeps the new file next to the old."""
+    sizes = [file_blocks((out / relative).stat().st_size) for relative in files]
+    folders = {relative.split("/")[0] for relative in files}
+    margin = SUPERBLOCK_BLOCKS + DIRECTORY_BLOCKS * (1 + len(folders)) + max(sizes, default=0)
+    return sum(sizes) + margin
+
+
+def check_default_set_space(out, files, partitions=PARTITIONS):
+    """0 when the default set fits the board's file partition, else 1, with a message either way."""
+    try:
+        total = partition_size(partitions) // BLOCK_SIZE
+    except (OSError, ValueError) as e:
+        print(f"pixelart: {e}", file=sys.stderr)
+        return 1
+    used = blocks_needed(out, files)
+    kib = BLOCK_SIZE // 1024
+    if used > total:
+        print(f"pixelart: the default set ({len(files)} files) needs {used * kib} KiB with the file system margin, more "
+              f"than the {total * kib} KiB of the board's file partition: {(used - total) * kib} KiB over. Take files "
+              "out of what the play file, its schedule and the playlist default play", file=sys.stderr)
+        return 1
+    print(f"pixelart: the default set ({len(files)} files) uses {used * kib} KiB of {total * kib} KiB, margin included")
+    return 0
 
 
 # ---- board: command line client of the command protocol (docs/protocol/protocol-v1.md) ----
@@ -1900,10 +2016,12 @@ def main():
                    help="folder with animations/, playlists/, schedules/ and play.yaml (default: content/)")
     b.add_argument("--out", type=Path, default=ROOT / "data", help="output folder; its JSON files that no source produces are removed (default: data/)")
     b.add_argument("--schema", action="store_true", help="also check every file against the JSON Schemas")
+    b.add_argument("--default-set", action="store_true",
+                   help="keep only the default set in the output folder, the files a USB upload writes to the board")
     add_board_parser(sub)
     args = parser.parse_args()
     if args.command == "build":
-        sys.exit(build(args.source, args.out, args.schema))
+        sys.exit(build(args.source, args.out, args.schema, args.default_set))
     try:
         sys.exit(run_board(args))
     except BoardError as e:

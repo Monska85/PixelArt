@@ -1456,6 +1456,153 @@ class BuildPlayTest(unittest.TestCase):
         self.assertIn("play/default.json", files)
 
 
+class DefaultSetTest(unittest.TestCase):
+    """The default set: what a board plays by default, built from sources of its own."""
+    ANIMATION = "format: pixelart/1\n"  # build checks no animation field
+    V2 = ("format: pixelart-schedule/2\nfallback: [late]\nentries:\n"
+          "  - {from: {month: 3}, to: {month: 5}, playlists: [rest],\n"
+          "     hours: [{from: '08:00', to: '12:00', playlists: [morning]}]}\n")
+
+    def build(self, play, schedules, playlists, animations=("a", "b", "c", "d", "e", "f", "g"), default_set_only=False):
+        """playlists maps an ID to the animations of its items."""
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        source, out = Path(tmp.name) / "src", Path(tmp.name) / "out"
+        for kind in ("animations", "playlists", "schedules"):
+            (source / kind).mkdir(parents=True)
+        for name in animations:
+            (source / "animations" / f"{name}.yaml").write_text(self.ANIMATION)
+        for name, items in playlists.items():
+            (source / "playlists" / f"{name}.yaml").write_text(json.dumps(
+                {"format": "pixelart-playlist/1", "items": [{"animation": a} for a in items]}))
+        for name, text in schedules.items():
+            (source / "schedules" / f"{name}.yaml").write_text(text)
+        if play is not None:
+            (source / "play.yaml").write_text(play)
+        with contextlib.redirect_stdout(io.StringIO()) as printed, contextlib.redirect_stderr(io.StringIO()):
+            code = pixelart.build(source, out, False, default_set_only)
+        self.assertEqual(code, 0, printed.getvalue())
+        return out
+
+    def test_a_format_2_schedule_brings_its_entries_hour_windows_fallback_and_default(self):
+        out = self.build("format: pixelart-play/1\ndefault: {schedule: spring}\n", {"spring": self.V2, "other": self.V2},
+                         {"default": ["a"], "rest": ["b"], "morning": ["c", "ghost"], "late": ["d"], "unused": ["e"]})
+        self.assertEqual(pixelart.default_set(out), [
+            "animations/a.json", "animations/b.json", "animations/c.json", "animations/d.json", "play/default.json",
+            "playlists/default.json", "playlists/late.json", "playlists/morning.json", "playlists/rest.json",
+            "schedules-v2/spring.json", "schedules/spring.json"])
+
+    def test_a_format_1_schedule_brings_its_entries_and_fallback(self):
+        schedule = ("format: pixelart-schedule/1\nfallback: [late]\n"
+                    "entries:\n  - {from: {month: 3}, to: {month: 5}, playlists: [rest, default]}\n")
+        out = self.build("format: pixelart-play/1\ndefault: {schedule: spring}\n", {"spring": schedule},
+                         {"default": ["a"], "rest": ["b", "a"], "late": ["d"], "unused": ["e"]})
+        self.assertEqual(pixelart.default_set(out), [
+            "animations/a.json", "animations/b.json", "animations/d.json", "play/default.json",
+            "playlists/default.json", "playlists/late.json", "playlists/rest.json", "schedules/spring.json"])
+
+    def test_a_play_file_with_playlists_brings_them_and_default(self):
+        out = self.build("format: pixelart-play/1\ndefault: {playlists: [rest, ghost]}\n", {"spring": self.V2},
+                         {"default": ["a"], "rest": ["b"], "late": ["d"]})
+        self.assertEqual(pixelart.default_set(out), ["animations/a.json", "animations/b.json", "play/default.json",
+                                                     "playlists/default.json", "playlists/rest.json"])
+
+    def test_without_a_play_file_the_board_plays_the_schedule_default_else_the_playlist_default(self):
+        playlists = {"default": ["a"], "rest": ["b"], "morning": ["c"], "late": ["d"]}
+        out = self.build(None, {"default": self.V2}, playlists)
+        self.assertEqual(pixelart.default_set(out), [
+            "animations/a.json", "animations/b.json", "animations/c.json", "animations/d.json",
+            "playlists/default.json", "playlists/late.json", "playlists/morning.json", "playlists/rest.json",
+            "schedules-v2/default.json", "schedules/default.json"])
+        out = self.build(None, {"spring": self.V2}, playlists)
+        self.assertEqual(pixelart.default_set(out), ["animations/a.json", "playlists/default.json"])
+
+    def test_a_missing_schedule_or_playlist_is_skipped(self):
+        out = self.build("format: pixelart-play/1\ndefault: {schedule: ghost}\n", {}, {"rest": ["b"]})
+        self.assertEqual(pixelart.default_set(out), ["play/default.json"])
+
+    def test_the_default_set_option_keeps_only_the_default_set(self):
+        out = self.build(None, {}, {"default": ["a"], "rest": ["b"]}, default_set_only=True)
+        files = sorted(p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file())
+        self.assertEqual(files, ["animations/a.json", "playlists/default.json"])
+
+
+class SpaceBudgetTest(unittest.TestCase):
+    """The default set against the board's file partition, read from a partition table of its own."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.folder = Path(tmp.name)
+
+    def partitions(self, size):
+        path = self.folder / "partitions.csv"
+        path.write_text("# Name, Type, SubType, Offset, Size, Flags\nnvs, data, nvs, 0x9000, 0x5000,\n"
+                        f"spiffs,   data, spiffs,  0x310000, {size},\n")
+        return path
+
+    def check(self, sizes, partition):
+        """Writes one file of each size in out/, then checks them as the default set."""
+        out = self.folder / "out"
+        files = []
+        for index, size in enumerate(sizes):
+            relative = f"{'animations' if index else 'playlists'}/f{index}.json"
+            (out / relative).parent.mkdir(parents=True, exist_ok=True)
+            (out / relative).write_bytes(b"x" * size)
+            files.append(relative)
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            code = pixelart.check_default_set_space(out, files, self.partitions(partition))
+        return code, stdout.getvalue(), stderr.getvalue()
+
+    def test_the_partition_size_is_read_from_the_spiffs_row(self):
+        for size, expected in (("0xF0000", 960 * 1024), ("983040", 960 * 1024), ("960K", 960 * 1024), ("1M", 1024 * 1024)):
+            with self.subTest(size=size):
+                self.assertEqual(pixelart.partition_size(self.partitions(size)), expected)
+        (self.folder / "none.csv").write_text("nvs, data, nvs, 0x9000, 0x5000,\n")
+        with self.assertRaises(ValueError):
+            pixelart.partition_size(self.folder / "none.csv")
+
+    def test_every_file_takes_whole_blocks_and_at_least_one(self):
+        self.assertEqual([pixelart.file_blocks(s) for s in (0, 1, 4096, 4097, 8192)], [1, 1, 1, 2, 2])
+
+    def test_the_margin_counts_the_superblock_each_folder_and_the_largest_file(self):
+        # Files: 1 + 3 + 1 blocks. Margin: superblock 2, root and 2 folders 6, largest file 3
+        out = self.folder / "out"
+        for relative, size in (("playlists/p.json", 10), ("animations/a.json", 9000), ("animations/b.json", 4096)):
+            (out / relative).parent.mkdir(parents=True, exist_ok=True)
+            (out / relative).write_bytes(b"x" * size)
+        files = ["playlists/p.json", "animations/a.json", "animations/b.json"]
+        self.assertEqual(pixelart.blocks_needed(out, files), 5 + 2 + 6 + 3)
+
+    def test_a_set_that_fits_passes_with_one_line(self):
+        # 2 files of 1 block, margin 2 + 6 + 1: 11 blocks, exactly a partition of 44 KiB
+        code, printed, err = self.check([100, 100], "44K")
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(printed, "pixelart: the default set (2 files) uses 44 KiB of 44 KiB, margin included\n")
+
+    def test_a_set_over_the_partition_fails_with_used_available_and_overflow(self):
+        code, printed, err = self.check([100, 100], "40K")
+        self.assertEqual((code, printed), (1, ""))
+        self.assertIn("needs 44 KiB", err)
+        self.assertIn("the 40 KiB of the board's file partition: 4 KiB over", err)
+
+    def test_the_build_fails_when_the_default_set_does_not_fit_but_not_for_the_rest_of_the_catalog(self):
+        source, out = self.folder / "src", self.folder / "out"
+        for kind in ("animations", "playlists"):
+            (source / kind).mkdir(parents=True)
+        for name in ("a", "b", "c", "d"):
+            (source / "animations" / f"{name}.yaml").write_text("format: pixelart/1\npad: '" + "x" * 5000 + "'\n")
+        (source / "playlists" / "default.yaml").write_text("format: pixelart-playlist/1\nitems: [{animation: a}]\n")
+        # Default set: a (2 blocks) and default (1), margin 2 + 6 + 2: 13 blocks. The whole catalog would need 19
+        for partition, expected in (("52K", 0), ("48K", 1)):
+            with self.subTest(partition=partition):
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as err:
+                    code = pixelart.build(source, out, False, partitions=self.partitions(partition))
+                self.assertEqual(code, expected, err.getvalue())
+                self.assertEqual(len(list((out / "animations").iterdir())), 4)
+
+
 class BuildTest(unittest.TestCase):
     def test_values_without_a_json_form_are_errors_of_their_file(self):
         with tempfile.TemporaryDirectory() as folder:

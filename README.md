@@ -50,7 +50,7 @@ Download the [3D printable frame model](https://www.printables.com/model/1497091
    make upload
    ```
 
-   Without `make`, run `python3 tools/pixelart.py build`, then `pio run -e esp32c3 -t upload` and `pio run -e esp32c3 -t uploadfs`. Run them as two commands: PlatformIO writes only the file system when both targets are given in one command. The first build downloads the ESP32 toolchain and the libraries, so it takes a few minutes. Later builds take seconds.
+   Without `make`, run `python3 tools/pixelart.py build --default-set --out .pio/data-board`, then `pio run -e esp32c3 -t upload` and `PLATFORMIO_DATA_DIR=.pio/data-board pio run -e esp32c3 -t uploadfs`. Run them as two commands: PlatformIO writes only the file system when both targets are given in one command. The first build downloads the ESP32 toolchain and the libraries, so it takes a few minutes. Later builds take seconds.
 
 The animations start as soon as the upload finishes. To see the serial output, run `make monitor` (or `pio device monitor -e esp32c3`). A board with the firmware but no animations shows a dim question mark.
 
@@ -92,9 +92,15 @@ Every animation is a YAML file in [`content/animations/`](content/animations/), 
 
 A schedule can use [format 2](docs/format/schedule-v2.md) to select different playlists in fixed local `HH:MM` windows. One authored file builds both a format 2 copy for updated boards and a format 1 copy whose base playlists play all day on older boards. Format 2 catalogs are published through `schedules_v2_pages` during the transition; updated readers also accept direct `schedules_v2` and future `content_pages.schedules_v2` catalogs.
 
-`make data` converts them to the JSON files the board reads, in `data/` (the layout of the board's file system: `data/animations/<id>.json`, `data/playlists/default.json`, `data/schedules/seasons.json`, `data/schedules-v2/<id>.json` for format 2 schedules, `data/play/default.json`). The file name is the animation ID. `data/` is always exactly the build of `content/`: `make data` removes every JSON file of those folders that no source file produced, such as the output of a source that was deleted or now fails. `make data` refuses a schedule with a date that does not exist or with two entries that tie for a day, as the [schedule format](docs/format/schedule-v1.md#ties) requires, warns about a playlist it names that `content/playlists/` lacks, refuses a `play.yaml` that breaks its [format](docs/format/play-v1.md), and warns about a schedule or a playlist it names that the content lacks. `play.yaml` is built as the play file `data/play/default.json`, which is a file of the board like the others: updates install it, uploads store it and the content image holds it. What the board plays follows its `play` setting. In Automatic (`auto`, the default) it follows the server choice, the `default` of its valid `/play/default.json`: the schedule or the playlists the release names, a schedule choosing the playlists of the day in the board's time zone, and its `fallback` while the board does not know the date. A board with no play file or an invalid one, or one whose play file names something the board does not have, plays the schedule `default` if it has one, and otherwise the playlist `default`, as before schedules existed. In My choice, `playlists` plays the playlists of the `playlists` setting, each in full and in turn, and ignores every schedule: `settings play=playlists playlists=halloween,christmas`; `schedule` plays the schedule of the `schedule` setting: `settings play=schedule schedule=seasons` (see [Commands from a terminal](#commands-from-a-terminal)). A playlist the board cannot play is skipped, and when none is left it plays every animation in alphabetical order. A client older than schedules still sets the `playlist` setting: `default` means Automatic, and another playlist My choice, Playlists with that one. The rules are in [How the board chooses what to play](docs/format/playlist-v1.md#how-the-board-chooses-what-to-play).
+`make data` converts them to the JSON files the board reads, in `data/` (the layout of the board's file system: `data/animations/<id>.json`, `data/playlists/default.json`, `data/schedules/seasons.json`, `data/schedules-v2/<id>.json` for format 2 schedules, `data/play/default.json`). The file name is the animation ID. `data/` is always exactly the build of `content/`: `make data` removes every JSON file of those folders that no source file produced, such as the output of a source that was deleted or now fails. `make data` refuses a schedule with a date that does not exist or with two entries that tie for a day, as the [schedule format](docs/format/schedule-v1.md#ties) requires, warns about a playlist it names that `content/playlists/` lacks, refuses a `play.yaml` that breaks its [format](docs/format/play-v1.md), and warns about a schedule or a playlist it names that the content lacks. `make data` also fails when the default set does not fit the board's file partition, as [The default set](#the-default-set) explains. `play.yaml` is built as the play file `data/play/default.json`, which is a file of the board like the others: updates install it, uploads store it and the content image holds it. What the board plays follows its `play` setting. In Automatic (`auto`, the default) it follows the server choice, the `default` of its valid `/play/default.json`: the schedule or the playlists the release names, a schedule choosing the playlists of the day in the board's time zone, and its `fallback` while the board does not know the date. A board with no play file or an invalid one, or one whose play file names something the board does not have, plays the schedule `default` if it has one, and otherwise the playlist `default`, as before schedules existed. In My choice, `playlists` plays the playlists of the `playlists` setting, each in full and in turn, and ignores every schedule: `settings play=playlists playlists=halloween,christmas`; `schedule` plays the schedule of the `schedule` setting: `settings play=schedule schedule=seasons` (see [Commands from a terminal](#commands-from-a-terminal)). A playlist the board cannot play is skipped, and when none is left it plays every animation in alphabetical order. A client older than schedules still sets the `playlist` setting: `default` means Automatic, and another playlist My choice, Playlists with that one. The rules are in [How the board chooses what to play](docs/format/playlist-v1.md#how-the-board-chooses-what-to-play).
 
 An animation can play softer than the board's brightness setting with the optional field `brightness`, a percentage from 1 to 100 (for example `brightness: 50`), never brighter: see [Brightness](docs/format/pixelart-v1.md#brightness).
+
+### The default set
+
+The published catalog may hold more files than the board's file partition (960 KiB on every board, the `spiffs` row of `partitions.csv`). What must always fit is the default set, what a board plays by default: the play file, the schedule it names (both its format 1 and format 2 copies), every playlist that schedule names in its entries, hour windows and `fallback` or that the play file names, the playlist `default`, and every animation of those playlists. Without a play file the set follows the board's own rule: the schedule `default` if there is one, else the playlist `default`.
+
+`make data` (and so `make validate` and CI) counts the default set in 4 KiB blocks, at least one per file, and adds a margin for the file system (two blocks for the superblock and two for each folder) and for an installation, which keeps a new file next to the old one (the blocks of the largest file again). When the total is over the partition read from `partitions.csv`, the build fails and prints the space used, the space available and how many KiB it is over; otherwise it prints one line with the space used. Take animations out of the playlists of the default set to fix it. The rest of the catalog may be larger than the partition. The content uploads write only the default set (`make board-data`, see [Board](#board)).
 
 ### Adding an animation
 
@@ -145,29 +151,32 @@ JOBS=8 NICE=0 just check     # or: just jobs=8 nice=0 check
 
 ### Board
 
-| Command                | What it does                                                                                 |
-| ---------------------- | -------------------------------------------------------------------------------------------- |
-| `make upload`          | Flash the firmware and the content (animations, playlists and schedules) of the working tree |
-| `make upload-firmware` | Flash only the firmware, keeping the animations, playlists and schedules on the board        |
-| `make upload-content`  | Flash only the animations, playlists and schedules, keeping the firmware                     |
-| `make monitor`         | Open the serial monitor (115200 baud)                                                        |
-| `make flash`           | Flash the firmware and the content, then open the serial monitor                             |
-| `make mirror`          | Flash with the live mirror on, then watch the matrix in the terminal                         |
-| `make build`           | Build the firmware for the ESP32-C3 SuperMini, or `BOARD`                                    |
-| `make build-all`       | Build for every board (`esp32c3`, `esp32`, `esp32s3`)                                        |
+| Command                | What it does                                                                                    |
+| ---------------------- | ----------------------------------------------------------------------------------------------- |
+| `make upload`          | Flash the firmware and the default set of the working tree's content                            |
+| `make upload-firmware` | Flash only the firmware, keeping the animations, playlists and schedules on the board           |
+| `make upload-content`  | Flash only the default set of the content, keeping the firmware                                 |
+| `make board-data`      | Build the default set into `.pio/data-board/`, the image the content uploads write to the board |
+| `make monitor`         | Open the serial monitor (115200 baud)                                                           |
+| `make flash`           | Flash the firmware and the default set of the content, then open the serial monitor             |
+| `make mirror`          | Flash with the live mirror on, then watch the matrix in the terminal                            |
+| `make build`           | Build the firmware for the ESP32-C3 SuperMini, or `BOARD`                                       |
+| `make build-all`       | Build for every board (`esp32c3`, `esp32`, `esp32s3`)                                           |
+
+The content uploads (`upload`, `upload-content`, `flash` and `mirror`) write only the default set, never the whole of `data/`, so the image always fits the board's file partition. The other files of the catalog reach a board through updates or the web app.
 
 ### Animations and simulator
 
-| Command         | What it does                                                                                                                           |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `make data`     | Convert `content/animations/`, `content/playlists/`, `content/schedules/` and `content/play.yaml` to the board's JSON files in `data/` |
-| `make validate` | Check every animation, playlist and schedule with the board's engine                                                                   |
-| `make emulate`  | Emulate the board: run forever in real time, with the matrix and serial output live in the terminal                                    |
-| `make serve`    | Emulate the board and serve the command protocol on `ws://127.0.0.1:8765`                                                              |
-| `make sim`      | Run one pass of the playlist, write the output to `sim-out/`                                                                           |
-| `make sim-list` | List the animations                                                                                                                    |
-| `make sim-play` | Play once in real time in the terminal                                                                                                 |
-| `make sim-open` | Run and open the HTML player                                                                                                           |
+| Command         | What it does                                                                                                              |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `make data`     | Convert `content/` to the board's JSON files in `data/` and check that [the default set](#the-default-set) fits the board |
+| `make validate` | Check every animation, playlist and schedule with the board's engine                                                      |
+| `make emulate`  | Emulate the board: run forever in real time, with the matrix and serial output live in the terminal                       |
+| `make serve`    | Emulate the board and serve the command protocol on `ws://127.0.0.1:8765`                                                 |
+| `make sim`      | Run one pass of the playlist, write the output to `sim-out/`                                                              |
+| `make sim-list` | List the animations                                                                                                       |
+| `make sim-play` | Play once in real time in the terminal                                                                                    |
+| `make sim-open` | Run and open the HTML player                                                                                              |
 
 ### Development
 
