@@ -103,7 +103,8 @@ When the list gives the board nothing to play, it falls back, step by step:
 1. The board plays every playable playlist of the list in full, in the order of the list, then starts from the first again. A list of one playlist plays as a single playlist always did.
 2. In a playlist, it plays the enabled items in order, each with its repeats. An item whose animation is missing, invalid, or made for a different canvas is skipped. The board prints the reason on the serial port (once per boot) and goes on with the next item.
 3. The board reads each playlist again when it starts it. A playlist that it finds it cannot play at that moment, for example because every one of its animations turns out to be invalid, is skipped then, and the board goes on with the next one; when none is left, it falls back as above.
-4. While it plays every animation, the board looks at the list again after each pass, so a playlist that becomes playable, for example because one of its animations was uploaded, plays from the next pass.
+4. An animation that does not fit in the board's free memory (`out_of_memory`) is skipped for this turn only and loaded again at its next turn. A playlist that plays nothing, with its own file or at least one of its animations refused for `out_of_memory`, is skipped as in step 3, but only for about a minute: the board then chooses again and tries it again, because the memory it lacked depends on the moment. The board does not wait for that minute: it plays what it falls back to meanwhile.
+5. While it plays every animation, the board looks at the list again after each pass, so a playlist that becomes playable, for example because one of its animations was uploaded, plays from the next pass.
 
 ### When the board chooses again
 
@@ -114,7 +115,8 @@ The board computes the list again:
 - at local midnight, when the local date changes, which the board notices when an animation ends;
 - when a playlist, a schedule or the play file `default` is stored or deleted: an upload (`put_end`), an update, `delete` or `delete_all`;
 - when `timezone` changes;
-- when the play settings change: `play`, `playlists`, `schedule`, or `playlist` as an older client sets it.
+- when the play settings change: `play`, `playlists`, `schedule`, or `playlist` as an older client sets it;
+- about a minute after a playlist was skipped for lack of memory, which the board notices when an animation ends or a pass of the list starts.
 
 A new list takes effect when the current animation ends: the animation playing at the moment finishes unchanged, and its remaining repeats are cut, as they were when the active playlist changed. A new list that is the same as the old one, the same playlists in the same order, keeps the position: the board goes on with the playlist and the item it was at. A different list starts from its first playlist. A playlist that is stored or deleted always starts the list again from its first playlist, even when the list is the same, as an upload or a deletion of a playlist restarted the active playlist before.
 

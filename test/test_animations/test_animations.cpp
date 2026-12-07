@@ -386,6 +386,34 @@ void test_setup_gives_the_loader_the_platform_heap()
   TEST_ASSERT_TRUE(pixelart::Animation().load(dot.data(), dot.size(), diagnostics));
 }
 
+// A playlist that plays nothing for lack of memory is left out of the choice, not skipped until an event, and
+// tried again a minute later.
+void test_a_playlist_short_of_memory_is_tried_again_a_minute_later()
+{
+  TempData data("animations");
+  data.write("animations/a.json", dot_animation("#ff0000"));
+  data.write("animations/heavy.json", pixelart_test::many_refs_animation());
+  data.write("playlists/default.json", R"({"format":"pixelart-playlist/1","canvas":{"width":16,"height":16},)"
+                                       R"("items":[{"animation":"heavy"}]})");
+  setup();
+  pixelart::set_heap_probe(pixelart_test::small_heap);
+  play_from_storage(); // default plays nothing: the board falls back to every animation, and a plays
+  TEST_ASSERT_EQUAL(0, skipped_playlist_count());
+  TEST_ASSERT_EQUAL(1, memory_skipped_playlist_count());
+  TEST_ASSERT_EQUAL(1, sim::frames().size());
+  TEST_ASSERT_EQUAL(0, play_status().playing.size());
+
+  pixelart::set_heap_probe(nullptr); // the memory is back, but the minute has not passed
+  play_from_storage();
+  TEST_ASSERT_EQUAL(1, memory_skipped_playlist_count());
+  TEST_ASSERT_EQUAL(0, play_status().playing.size());
+
+  sim::advance_us(60 * 1000000ULL);
+  play_from_storage();
+  TEST_ASSERT_EQUAL(0, memory_skipped_playlist_count());
+  TEST_ASSERT_EQUAL_STRING("default", play_status().playing.c_str());
+}
+
 int main(int, char **)
 {
   UNITY_BEGIN();
@@ -396,6 +424,7 @@ int main(int, char **)
   RUN_TEST(test_memory_check_boundaries_of_an_animation_with_many_points);
   RUN_TEST(test_an_exhausted_heap_refuses_every_animation);
   RUN_TEST(test_setup_gives_the_loader_the_platform_heap);
+  RUN_TEST(test_a_playlist_short_of_memory_is_tried_again_a_minute_later);
   RUN_TEST(test_stored_animation_frames_and_timing);
   RUN_TEST(test_stored_animation_draws_its_sprite_colors_and_leaves_the_corner_off);
   RUN_TEST(test_brightness_scales_led_output);

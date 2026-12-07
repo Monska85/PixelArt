@@ -99,6 +99,10 @@ bool choice_pending();
 // How many playlists the player skips until the next event. For tests.
 size_t skipped_playlist_count();
 
+// How many playlists the player leaves out of its choice for lack of memory, until they are tried again a minute
+// later or at the next event. For tests.
+size_t memory_skipped_playlist_count();
+
 // Chooses the list again when a choice is requested or the local date moved, as `status` calls it before
 // play_status(). It never waits for the memory an update holds: the last choice stays until the next call.
 void refresh_choice();
