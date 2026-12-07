@@ -98,9 +98,10 @@ export function fromBase64(text: string): Uint8Array {
   return Uint8Array.from(binary, (c) => c.charCodeAt(0));
 }
 
-function parseEntry(e: unknown): Entry | null {
-  if (!isRecord(e)) return null;
-  if (typeof e.id !== "string" || !isCount(e.size)) return null;
+/** A list entry. `id` and `size` are always present (docs/protocol/protocol-v1.md#list); the others can be left out. */
+function parseEntry(e: unknown, kind: Kind): Entry {
+  if (!isRecord(e) || typeof e.id !== "string" || !isCount(e.size))
+    throw new BoardError("protocol", `the board sent a ${kind} list entry without a valid id and size`);
   return {
     id: e.id,
     size: e.size,
@@ -119,9 +120,9 @@ export async function listFiles(client: BoardClient, kind: Kind): Promise<Entry[
   let after: string | null = null;
   for (;;) {
     const reply: Body = await client.command("list", after === null ? { kind } : { kind, after });
-    const entries = (Array.isArray(reply.entries) ? reply.entries : [])
-      .map(parseEntry)
-      .filter((e): e is Entry => e !== null);
+    if (!Array.isArray(reply.entries))
+      throw new BoardError("protocol", `the board sent a ${kind} list without entries`);
+    const entries = reply.entries.map((e) => parseEntry(e, kind));
     out.push(...entries);
     if (out.length > MAX_LISTED_ENTRIES)
       throw new BoardError("protocol", `the board lists more than ${MAX_LISTED_ENTRIES} ${kind} files`);
