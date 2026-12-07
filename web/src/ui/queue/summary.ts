@@ -133,7 +133,7 @@ export function summaryReport(summary: QueueSummary, verb: Verb): SummaryReport 
     message = `The ${verb === "Uploaded" ? "upload" : "installation"} stopped at the first failure. Run it again to continue: files the board already has are skipped.`;
   else if (cancelled) message = "Cancelled. Run it again to continue: files the board already has are skipped.";
   else if (noSpace.length > 0)
-    message = `Some animations did not fit: each one must leave ${formatSize(ANIMATION_RESERVE)} free for playlists and schedules. Delete files from the board to make room, then run it again.`;
+    message = `Some animations did not fit: a new animation, or one that grows, must leave ${formatSize(ANIMATION_RESERVE)} free for playlists and schedules. Delete files from the board to make room, then run it again.`;
 
   const warnings: SummaryReport["warnings"] = [];
   const stored = uploaded.map((u) => u.file);

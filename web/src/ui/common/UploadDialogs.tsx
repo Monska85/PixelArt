@@ -182,8 +182,8 @@ export function useUploadDialogs(): {
         onConfirm={() => prompt.resolve(true)}
       >
         <p>
-          Each animation must leave {formatSize(ANIMATION_RESERVE)} free for playlists and schedules. The schedules and
-          playlists go first, then the animations that fit. These are skipped:
+          A new animation, or one that grows, must leave {formatSize(ANIMATION_RESERVE)} free for playlists and
+          schedules. The schedules and playlists go first, then the animations that fit. These are skipped:
         </p>
         <ul className="flex max-h-60 flex-col gap-1 overflow-y-auto" data-testid="not-fitting">
           {prompt.entries.map(({ file }) => (
