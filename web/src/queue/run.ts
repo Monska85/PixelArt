@@ -186,6 +186,7 @@ export async function runQueue(deps: RunDeps, input: QueueFile[]): Promise<RunRe
   const space = checkSpace(reserved.sends, storage);
   if (space.short > 0) return { status: "refused", refusal: { reason: "no_space", space } };
   for (const entry of reserved.noSpace) skipped.push({ file: entry.file, reason: "no_space" });
+  // With every file skipped there is nothing to confirm: the summary lists the animations that did not fit.
   if (reserved.sends.length === 0) return nothingSent;
   if (reserved.noSpace.length > 0 && deps.ask.noSpace && !(await deps.ask.noSpace(reserved.noSpace)))
     return { status: "cancelled" };

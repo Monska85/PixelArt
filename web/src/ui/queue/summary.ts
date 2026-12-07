@@ -45,6 +45,7 @@ const NAMED_BY_WARNING: Partial<Record<string, string[]>> = {
 function arrivedLater(warning: Diagnostic | WireDiagnostic, uploaded: QueueFile[]): boolean {
   const kinds = NAMED_BY_WARNING[warning.code];
   if (!kinds) return false;
+  // The board's exact wording, from src/protocol.cpp: rewording it there needs this pattern changed too.
   const id = /^"([^"]+)" is not stored$/.exec(warning.message)?.[1];
   return id !== undefined && uploaded.some((f) => f.id === id && kinds.includes(f.kind));
 }

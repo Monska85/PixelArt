@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import { describe, expect, it } from "vitest";
+import { MAX_PLAY_FILE_SIZE, MAX_PLAYLIST_FILE_SIZE, MAX_SCHEDULE_FILE_SIZE } from "../src/engine";
 import type { Entry } from "../src/protocol";
 import {
   ANIMATION_RESERVE,
@@ -203,14 +204,38 @@ describe("the animation reserve", () => {
     // 36,864 free. The playlist takes one block: the animation would then leave 28,672.
     const after = entries([file("playlist", "p", 100), null], [file("animation", "a", 100), null]);
     expect(ids(reserveSpace(after, { total: 45056, used: 8192 }).noSpace)).toEqual(["a"]);
-    // 32,768 free: an animation would leave 28,672 next to it, new or replaced, as on the board.
+    // 32,768 free: a new animation would leave 28,672, a replacement of the same size takes no more blocks and fits.
     const added = entries([file("animation", "b", 4096), null]);
     expect(ids(reserveSpace(added, { total: 45056, used: 12288 }).noSpace)).toEqual(["b"]);
     const replaced = entries([file("animation", "a", 4096), entry("a", 4096, 9)]);
-    expect(ids(reserveSpace(replaced, { total: 45056, used: 12288 }).noSpace)).toEqual(["a"]);
+    expect(ids(reserveSpace(replaced, { total: 45056, used: 12288 }).sends)).toEqual(["a"]);
     // 36,864 free: a replaces 8,192 with 4,096 and gives the old blocks back once stored, so b fits after it.
     const both = entries([file("animation", "a", 4096), entry("a", 8192, 9)], [file("animation", "b", 4096), null]);
     expect(ids(reserveSpace(both, { total: 45056, used: 8192 }).sends)).toEqual(["a", "b"]);
+  });
+
+  it("replaces an animation of the same size on a board with less than the reserve free", () => {
+    // 8,192 free: the new copy of a (two blocks) is written next to the old one, which then goes.
+    const sends = entries([file("animation", "a", 5000), entry("a", 8000, 9)]);
+    const result = reserveSpace(sends, { total: 65536, used: 57344 });
+    expect(ids(result.sends)).toEqual(["a"]);
+    expect(result.noSpace).toEqual([]);
+  });
+
+  it("asks a replacement that grows to leave the reserve free after the swap, and room for the new copy", () => {
+    // 32,768 free: a grows from one block to two and leaves 28,672 after the swap.
+    const grows = entries([file("animation", "a", 5000), entry("a", 4096, 9)]);
+    expect(ids(reserveSpace(grows, { total: 45056, used: 12288 }).noSpace)).toEqual(["a"]);
+    // 36,864 free: the same replacement leaves 32,768 after the swap.
+    expect(ids(reserveSpace(grows, { total: 45056, used: 8192 }).sends)).toEqual(["a"]);
+    // 4,096 free: a shrinks from three blocks to two, but its new copy needs two blocks next to the old one.
+    const shrinks = entries([file("animation", "a", 5000), entry("a", 12288, 9)]);
+    expect(ids(reserveSpace(shrinks, { total: 65536, used: 61440 }).noSpace)).toEqual(["a"]);
+  });
+
+  it("derives the reserve from the largest playlist, schedule and play file, as the board does", () => {
+    const largest = Math.max(MAX_PLAYLIST_FILE_SIZE, MAX_SCHEDULE_FILE_SIZE, MAX_PLAY_FILE_SIZE);
+    expect(ANIMATION_RESERVE).toBe(2 * blocksOf(largest));
   });
 
   it("keeps every file when the board reports no storage", () => {

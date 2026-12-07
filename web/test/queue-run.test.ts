@@ -292,6 +292,22 @@ describe("running the queue", () => {
       expect(begins()).toEqual(["playlist/p", "animation/a"]);
     });
 
+    it("does not ask when every animation is skipped and nothing else is left to send", async () => {
+      // 28,672 free: no animation leaves the 32 KiB reserve, and the queue holds only animations.
+      board.storage = { total: 36864, used: 8192 };
+      const noSpace = vi.fn().mockResolvedValue(true);
+      const summary = summaryOf(
+        await runQueue(install({ ask: { differing, missing, noSpace } }), [
+          await file("animation", "a", animation("A")),
+          await file("animation", "b", animation("B")),
+        ]),
+      );
+      expect(noSpace).not.toHaveBeenCalled();
+      expect(begins()).toEqual([]);
+      expect(summary.uploaded).toEqual([]);
+      expect(summary.skipped.map((s) => `${s.file.id} ${s.reason}`)).toEqual(["a no_space", "b no_space"]);
+    });
+
     it("does not ask when everything fits", async () => {
       const noSpace = vi.fn().mockResolvedValue(false);
       summaryOf(await runQueue(install({ ask: { differing, missing, noSpace } }), await queue()));

@@ -25,15 +25,18 @@ interface QueueOptions {
    * says there is none (the editor's single animation never needs it).
    */
   manifest?: Manifest | null;
-  /** "Installed" for files that come from the Library, "Uploaded" for the rest. */
-  verb?: "Uploaded" | "Installed";
+  /**
+   * "install" for files that come from the Library: the summary says "Installed", the files go in installOrder and
+   * reserveSpace skips the animations that would not leave the reserve free. "upload" (the default) for the rest.
+   */
+  mode?: "upload" | "install";
   /** Upload a playlist whose animations the board lacks without asking: the board stores it with a warning. */
   acceptMissing?: boolean;
   /** Replace a differing stored file without the question, for an editor whose user asked to save over it. */
   replaceWithoutAsking?: boolean;
   /** The caller reports the outcome itself: no toast, no summary alert, no warnings alert, no refusal alert. */
   quiet?: boolean;
-  /** Ask before an install whose animations do not all fit. */
+  /** Ask before an install whose animations do not all fit. Only the "install" mode skips animations. */
   confirmSpace?: boolean;
 }
 
@@ -135,7 +138,7 @@ export function useUploadQueue({ client, onProblem, onFinished }: Hook): UploadQ
         },
         send: (sends, skipped) => sendQueue(client, sends, skipped, reservation),
         manifest: options.manifest,
-        install: options.verb === "Installed",
+        install: options.mode === "install",
       },
       input,
     );
@@ -152,7 +155,7 @@ export function useUploadQueue({ client, onProblem, onFinished }: Hook): UploadQ
         ),
       ];
       if (touched.length > 0) void session.refreshFiles(touched);
-      if (!options.quiet) report(result.summary, options.verb ?? "Uploaded");
+      if (!options.quiet) report(result.summary, options.mode === "install" ? "Installed" : "Uploaded");
       if (result.summary.uploaded.length > 0 || result.summary.failed || result.summary.cancelled)
         onFinished(result.summary.uploaded.length > 0);
     }
@@ -279,7 +282,7 @@ export function useUploadQueue({ client, onProblem, onFinished }: Hook): UploadQ
         }
       }
       if (files.length === 0) return null;
-      return run(client, files, { manifest, verb: "Installed", confirmSpace }, reservation);
+      return run(client, files, { manifest, mode: "install", confirmSpace }, reservation);
     });
   }
 

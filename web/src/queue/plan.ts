@@ -4,7 +4,16 @@
 // what a file needs (missing, identical, different), which animations a playlist brings, how much space a batch
 // needs, in which order files go, and what became of them. The caller reads the board and sends the files.
 
-import { isArray, isObject, parseStrictJson, PLAYLIST_JSON_DEPTH, type Diagnostic } from "../engine";
+import {
+  isArray,
+  isObject,
+  MAX_PLAY_FILE_SIZE,
+  MAX_PLAYLIST_FILE_SIZE,
+  MAX_SCHEDULE_FILE_SIZE,
+  parseStrictJson,
+  PLAYLIST_JSON_DEPTH,
+  type Diagnostic,
+} from "../engine";
 import { sameSha, type Entry, type Kind, type WireDiagnostic } from "../protocol";
 import type { Manifest, Published } from "../release/manifest";
 
@@ -160,11 +169,11 @@ export function sendOrder<T extends { file: QueueFile }>(entries: T[]): T[] {
 }
 
 /**
- * The order of an install from the Library or after a first install, as the board's own updates install: format 2
+ * The order of an install from the Library or after a first install, the same as the board's own updates: format 2
  * schedules, format 1 schedules, playlists, the play file, then the animations, each kind in the order given. The files
  * that say what to play come before the animations, so a board that runs out of space still gets them. The play file
- * comes after the schedules and playlists it names, not first as on the board, so a queue that stops on one of them
- * sends no play file and Automatic changes only once they are stored.
+ * comes after the schedules and playlists it names, so a queue that stops on one of them sends no play file and
+ * Automatic changes only once they are stored.
  */
 export function installOrder<T extends { file: QueueFile }>(entries: T[]): T[] {
   const of = (kind: Kind): T[] => entries.filter((e) => e.file.kind === kind);
@@ -172,16 +181,18 @@ export function installOrder<T extends { file: QueueFile }>(entries: T[]): T[] {
 }
 
 /**
- * The free space an installed animation must leave, as the board's own updates keep it: room for the largest playlist
- * or schedule (16 KiB) next to its old copy while it is replaced, and the same again for a new one.
+ * The free space an installed animation must leave, as the board's own updates keep it: room for the largest playlist,
+ * schedule or play file next to its old copy while it is replaced, and the same again for a new one (2 x 16 KiB).
  */
-export const ANIMATION_RESERVE = 32 * 1024;
+export const ANIMATION_RESERVE =
+  2 * blocksOf(Math.max(MAX_PLAYLIST_FILE_SIZE, MAX_SCHEDULE_FILE_SIZE, MAX_PLAY_FILE_SIZE));
 
 /**
- * Plays the sends in order against the free space, in 4,096-byte blocks, and leaves out each animation that would leave
- * less than ANIMATION_RESERVE free next to it, as the board's updates check it: the old copy of a replaced animation
- * stays until the new one is stored, so its blocks come back only afterwards. The other files need only their own
- * blocks, which checkSpace then checks. `storage` unknown means no reserve.
+ * Plays the sends in order against the free space, in 4,096-byte blocks, and leaves out each animation the board's
+ * updates would leave out. The new copy is written next to the old one, which goes only once the new one is stored, so
+ * an animation needs its own blocks free; and after the swap it must leave ANIMATION_RESERVE free, unless it takes no
+ * more blocks than its old copy (old = 0 for a new animation). The other files need only their own blocks, which
+ * checkSpace then checks. `storage` unknown means no reserve.
  */
 export function reserveSpace(
   sends: PlanEntry[],
@@ -194,7 +205,7 @@ export function reserveSpace(
   for (const e of sends) {
     const size = blocksOf(e.file.bytes.length);
     const freed = e.stored ? blocksOf(e.stored.size) : 0;
-    if (e.file.kind === "animation" && left < size + ANIMATION_RESERVE) {
+    if (e.file.kind === "animation" && (left < size || (left + freed < size + ANIMATION_RESERVE && size > freed))) {
       noSpace.push(e);
       continue;
     }
