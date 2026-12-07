@@ -78,6 +78,7 @@ PLAY_SCHEMA = "play-1.schema.json"
 PARTITIONS = ROOT / "partitions.csv"
 FILES_PARTITION = "spiffs"
 BLOCK_SIZE = 4096  # a LittleFS block: every stored file takes at least one
+POINTER_SIZE = 4  # a LittleFS block address, stored at the start of every block of a file after the first
 SUPERBLOCK_BLOCKS = 2
 DIRECTORY_BLOCKS = 2  # a LittleFS directory is a pair of blocks
 
@@ -721,7 +722,8 @@ def remove_stale_outputs(out, outputs):
 
 def build(source, out, use_schema, default_set_only=False, partitions=PARTITIONS):
     """Builds <source> into <out> and checks that the default set fits the board's file partition. With
-    default_set_only, <out> keeps only the default set: the image a USB upload writes."""
+    default_set_only, <out> is the image a USB upload writes: the whole catalog when it fits the partition, with the
+    same count as the default set, else only the default set."""
     validators = {}
     play_validator = None
     if use_schema:
@@ -813,9 +815,14 @@ def build(source, out, use_schema, default_set_only=False, partitions=PARTITIONS
           + (f", {errors} failed" if errors else ""))
     files = default_set(out)
     if default_set_only:
-        removed = remove_stale_outputs(out, set(files))
-        print(f"pixelart: kept the {len(files)} files of the default set in {out}"
-              + (f", removed {removed} others" if removed else ""))
+        catalog = sorted(outputs)
+        if fits_partition(out, catalog, partitions):
+            print(f"pixelart: the whole catalog ({len(catalog)} files) fits the board's file partition: "
+                  f"{out} keeps it all")
+        else:
+            pruned = remove_stale_outputs(out, set(files))
+            print(f"pixelart: the whole catalog ({len(catalog)} files) does not fit the board's file partition: "
+                  f"{out} keeps only the {len(files)} files of the default set, {pruned} others removed")
     full = check_default_set_space(out, files, partitions)
     return 1 if errors or full else 0
 
@@ -846,7 +853,9 @@ def default_set(out):
     and fallback or that the play file names, the playlist default, and every animation of those playlists. Without
     a play file, or when the file it names is missing, the board follows its own rule: the schedule default if built,
     else the playlist default, so both are counted. A named file that is not in <out> is skipped: the build warns
-    about it elsewhere."""
+    about it elsewhere. The rules are those of docs/format/playlist-v1.md#how-the-board-chooses-what-to-play, and the
+    fields that name playlists are those of docs/format/schedule-v1.md, docs/format/schedule-v2.md and
+    docs/format/play-v1.md: a new field there that names a playlist or a schedule must be followed here too."""
     files = set()
 
     def add(relative):
@@ -891,7 +900,13 @@ def partition_size(path=PARTITIONS, name=FILES_PARTITION):
 
 
 def file_blocks(size):
-    return max(1, -(-size // BLOCK_SIZE))
+    """The blocks a file of <size> bytes takes in LittleFS, at least one. A file is a CTZ skip-list: block n, for n of
+    1 or more, starts with ctz(n) + 1 pointers, so k blocks hold k * BLOCK_SIZE - POINTER_SIZE * (2(k - 1) -
+    popcount(k - 1)) bytes (littlefs DESIGN.md, CTZ skip-lists, and lfs_ctz_index in lfs.c)."""
+    blocks = 1
+    while blocks * BLOCK_SIZE - POINTER_SIZE * (2 * (blocks - 1) - bin(blocks - 1).count("1")) < size:
+        blocks += 1
+    return blocks
 
 
 def blocks_needed(out, files):
@@ -901,6 +916,15 @@ def blocks_needed(out, files):
     folders = {relative.split("/")[0] for relative in files}
     margin = SUPERBLOCK_BLOCKS + DIRECTORY_BLOCKS * (1 + len(folders)) + max(sizes, default=0)
     return sum(sizes) + margin
+
+
+def fits_partition(out, files, partitions=PARTITIONS):
+    """Whether <files> fit the board's file partition with the margin of blocks_needed; False when the partition
+    table cannot be read."""
+    try:
+        return blocks_needed(out, files) <= partition_size(partitions) // BLOCK_SIZE
+    except (OSError, ValueError):
+        return False
 
 
 def check_default_set_space(out, files, partitions=PARTITIONS):
@@ -2016,7 +2040,8 @@ def main():
     b.add_argument("--out", type=Path, default=ROOT / "data", help="output folder; its JSON files that no source produces are removed (default: data/)")
     b.add_argument("--schema", action="store_true", help="also check every file against the JSON Schemas")
     b.add_argument("--default-set", action="store_true",
-                   help="keep only the default set in the output folder, the files a USB upload writes to the board")
+                   help="build the image a USB upload writes to the board: the whole catalog when it fits the "
+                        "board's file partition, else only the default set")
     add_board_parser(sub)
     args = parser.parse_args()
     if args.command == "build":

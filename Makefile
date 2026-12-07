@@ -27,7 +27,7 @@ export PIXELART_JOBS = $(JOBS)
 # The simulator's --ws starts tools/ws_bridge.py with this Python, the one the other tools use
 export PIXELART_PYTHON = $(PYTHON)
 SIM := .pio/build/native/program
-# The content a USB upload writes: only the default set, which the build keeps within the board's file partition.
+# The content a USB upload writes: the whole catalog when it fits the board's file partition, else only the default set.
 # PlatformIO's uploadfs reads it through PLATFORMIO_DATA_DIR; data/ keeps the full catalog.
 BOARD_DATA := $(CURDIR)/.pio/data-board
 UPLOADFS = PLATFORMIO_DATA_DIR="$(BOARD_DATA)" $(NICED) pio run -j $(JOBS) -e $(BOARD) -t uploadfs
@@ -53,7 +53,7 @@ help: ## Show this help
 data: ## Build data/ (every board file of the catalog) from content/, failing when the default set is over the board's file partition
 	$(PYTHON) tools/pixelart.py build
 
-board-data: ## Build .pio/data-board/, the default set (play file, its schedule, their playlists and animations) a USB upload writes
+board-data: ## Build .pio/data-board/, the image a USB upload writes: the catalog, or only the default set when the catalog does not fit
 	$(PYTHON) tools/pixelart.py build --default-set --out "$(BOARD_DATA)"
 
 validate: data sim-build ## Check every animation, playlist and schedule with the board's engine
@@ -65,24 +65,24 @@ build: ## Build the firmware for BOARD
 build-all: ## Build the firmware for every board
 	$(NICED) pio run -j $(JOBS) -e esp32c3 -e esp32 -e esp32s3
 
-upload: board-data ## Flash the firmware and the default set of this working tree's content (see board-data) to BOARD
+upload: board-data ## Flash the firmware and this working tree's content (see board-data: files outside the default set can be lost) to BOARD
 	$(NICED) pio run -j $(JOBS) -e $(BOARD) -t upload
 	$(UPLOADFS)
 
 upload-firmware: ## Flash only the firmware, keeping the animations, playlists, schedules and the play file on the board
 	$(NICED) pio run -j $(JOBS) -e $(BOARD) -t upload
 
-upload-content: board-data ## Flash only the default set of the content (see board-data), keeping the firmware
+upload-content: board-data ## Flash only the content (see board-data: files outside the default set can be lost), keeping the firmware
 	$(UPLOADFS)
 
 monitor: ## Open the serial monitor
 	pio device monitor -e $(BOARD)
 
-flash: ## Flash the firmware and the default set of the content, then open the serial monitor
+flash: ## Flash the firmware and the content (see board-data), then open the serial monitor
 	$(MAKE) --no-print-directory upload
 	$(MAKE) --no-print-directory monitor
 
-mirror: board-data ## Flash with the frame mirror on, then watch the matrix live in the terminal
+mirror: board-data ## Flash with the frame mirror on and the content (see board-data), then watch the matrix live in the terminal
 	PLATFORMIO_BUILD_FLAGS=-DPIXELART_MIRROR $(NICED) pio run -j $(JOBS) -e $(BOARD) -t upload
 	$(UPLOADFS)
 	pio device monitor -e $(BOARD)

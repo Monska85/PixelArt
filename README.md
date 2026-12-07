@@ -100,7 +100,7 @@ An animation can play softer than the board's brightness setting with the option
 
 The published catalog may hold more files than the board's file partition (960 KiB on every board, the `spiffs` row of `partitions.csv`). What must always fit is the default set, what a board plays by default: the play file, the schedule it names (both its format 1 and format 2 copies), every playlist that schedule names in its entries, hour windows and `fallback` or that the play file names, the playlist `default`, and every animation of those playlists. The schedule `default`, when there is one, is always part of the set, because the board falls back to it without a play file or when the play file names something missing.
 
-`make data` (and so `make validate` and CI) counts the default set in 4 KiB blocks, at least one per file, and adds a margin for the file system (two blocks for the superblock and two for each folder) and for an installation, which keeps a new file next to the old one (the blocks of the largest file again). When the total is over the partition read from `partitions.csv`, the build fails and prints the space used, the space available and how many KiB it is over; otherwise it prints one line with the space used. Take animations out of the playlists of the default set to fix it. The rest of the catalog may be larger than the partition. The content uploads write only the default set (`make board-data`, see [Board](#board)).
+`make data` (and so `make validate` and CI) counts the default set in 4 KiB blocks, at least one per file and with the block pointers LittleFS stores in every block of a file after the first, and adds a margin for the file system (two blocks for the superblock, two for the root folder and two for each folder of the set) and for an installation, which keeps a new file next to the old one (the blocks of the largest file again). When the total is over the partition read from `partitions.csv`, the build fails and prints the space used, the space available and how many KiB it is over; otherwise it prints one line with the space used. Take animations out of the playlists of the default set to fix it. The rest of the catalog may be larger than the partition. The content uploads write the whole catalog when it fits the partition, with the same count, and only the default set when it does not (`make board-data`, see [Board](#board)).
 
 ### Adding an animation
 
@@ -151,19 +151,19 @@ JOBS=8 NICE=0 just check     # or: just jobs=8 nice=0 check
 
 ### Board
 
-| Command                | What it does                                                                                    |
-| ---------------------- | ----------------------------------------------------------------------------------------------- |
-| `make upload`          | Flash the firmware and the default set of the working tree's content                            |
-| `make upload-firmware` | Flash only the firmware, keeping the animations, playlists and schedules on the board           |
-| `make upload-content`  | Flash only the default set of the content, keeping the firmware                                 |
-| `make board-data`      | Build the default set into `.pio/data-board/`, the image the content uploads write to the board |
-| `make monitor`         | Open the serial monitor (115200 baud)                                                           |
-| `make flash`           | Flash the firmware and the default set of the content, then open the serial monitor             |
-| `make mirror`          | Flash with the live mirror on, then watch the matrix in the terminal                            |
-| `make build`           | Build the firmware for the ESP32-C3 SuperMini, or `BOARD`                                       |
-| `make build-all`       | Build for every board (`esp32c3`, `esp32`, `esp32s3`)                                           |
+| Command                | What it does                                                                                                            |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `make upload`          | Flash the firmware and the content of the working tree (see below)                                                      |
+| `make upload-firmware` | Flash only the firmware, keeping the animations, playlists and schedules on the board                                   |
+| `make upload-content`  | Flash only the content (see below), keeping the firmware                                                                |
+| `make board-data`      | Build into `.pio/data-board/` the image the content uploads write: the catalog, or the default set when it does not fit |
+| `make monitor`         | Open the serial monitor (115200 baud)                                                                                   |
+| `make flash`           | Flash the firmware and the content (see below), then open the serial monitor                                            |
+| `make mirror`          | Flash with the live mirror on, then watch the matrix in the terminal                                                    |
+| `make build`           | Build the firmware for the ESP32-C3 SuperMini, or `BOARD`                                                               |
+| `make build-all`       | Build for every board (`esp32c3`, `esp32`, `esp32s3`)                                                                   |
 
-The content uploads (`upload`, `upload-content`, `flash` and `mirror`) write only the default set, never the whole of `data/`, so the image always fits the board's file partition. The other files of the catalog reach a board through updates or the web app.
+The content uploads (`upload`, `upload-content`, `flash` and `mirror`) replace the board's whole file system. They write the whole catalog when it fits the board's file partition, and only the default set when it does not; `make board-data` prints which one it built. After an upload of the default set only, the other files of the catalog are gone from the board until updates or the web app install them again, so a board set to play a playlist or a schedule outside the default set has nothing of it to play until then.
 
 ### Animations and simulator
 
