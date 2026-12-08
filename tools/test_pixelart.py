@@ -311,6 +311,20 @@ class DownloadTest(unittest.TestCase):
             pixelart.download(pixelart.Board(Responder(handler)), "animation", "x")
         self.assertIn("invalid size", str(e.exception))
 
+    def test_an_entry_without_sha256_is_refused_before_the_download(self):
+        asked = []
+
+        def handler(body):
+            asked.append(body["cmd"])
+            if body["cmd"] == "info":
+                return INFO
+            return {"ok": True, "entries": [{"id": "x", "size": 0}], "more": False}
+
+        with self.assertRaises(pixelart.BoardError) as e:
+            pixelart.download(pixelart.Board(Responder(handler)), "animation", "x")
+        self.assertIn("cannot read animation 'x'", str(e.exception))
+        self.assertNotIn("get", asked)
+
     def test_more_bytes_than_the_reported_size_stop_the_download(self):
         def handler(body):
             if body["cmd"] == "info":
@@ -444,6 +458,15 @@ class TerminalTextTest(unittest.TestCase):
             text = self.run_command(pixelart.board_ls, serve({"ok": True, "entries": [entry], "more": False}),
                                     kind="animation")
             self.assertIn(str(bad), text)
+
+    def test_ls_shows_an_entry_without_sha256_as_unknown(self):
+        entries = [{"id": "lost", "size": 0}, {"id": "keep", "size": 1, "sha256": "ab" * 32}]
+        text = self.run_command(pixelart.board_ls, serve({"ok": True, "entries": entries, "more": False}),
+                                kind="animation")
+        lost, keep = text.splitlines()
+        self.assertIn("lost", lost)
+        self.assertIn("0 B  unknown", lost)
+        self.assertIn("1 B  abababababab", keep)
 
     def test_ls_uses_the_original_id_for_paging(self):
         asked = []

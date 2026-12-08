@@ -1248,6 +1248,9 @@ def download(board, kind, file_id):
     if entry is None:
         raise BoardError(f"not_found: no {kind} '{file_id}' on the board")
     size, limit = entry["size"], board.limits.get(kind)
+    if "sha256" not in entry:
+        # A list entry without sha256 is a file the board cannot read (protocol v1, list).
+        raise BoardError(f"the board cannot read {kind} '{file_id}': it lists no SHA-256 for it")
     if not is_count(size):
         raise BoardError(f"the board reports an invalid size for {kind} '{file_id}'")
     # The protocol's maximum caps what the board names: a larger limit is not one a client accepts.
@@ -1311,7 +1314,10 @@ def board_ls(board, args):
             # A faulty board may send an id that is not a string: the format spec needs one.
             name = f"  {e['name']}" if e.get("name") else ""
             version = f"  v{e['version']}" if "version" in e else ""
-            print(f"{kind:<9}  {str(e['id']):<32}  {str(e['size']):>6} B  {str(e['sha256'])[:12]}{name}{version}")
+            # An entry without size or sha256 is a file the board cannot read: show them as unknown.
+            size = str(e["size"]) if "size" in e else "?"
+            digest = str(e["sha256"])[:12] if "sha256" in e else "unknown"
+            print(f"{kind:<9}  {str(e['id']):<32}  {size:>6} B  {digest}{name}{version}")
     return 0
 
 
