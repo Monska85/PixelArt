@@ -22,6 +22,14 @@ export const MAX_MS = 60000;
 export const MIN_COORD = -128;
 export const MAX_COORD = 127;
 export const DEFAULT_FRAME_MS = 500;
+// Memory cost of docs/format/pixelart-v1.md#memory-cost and its release budget: an animation above it gets the
+// warning MEMORY_BUDGET_WARNING. Equal to the constants of lib/PixelEngine/src/pixelart_engine.h.
+export const COST_PER_NODE = 8;
+export const COST_PER_REF = 16;
+export const COST_PER_ITEM = 28;
+export const COST_PER_POINT = 3;
+export const MEMORY_BUDGET = 40 * 1024;
+export const MEMORY_BUDGET_WARNING = "memory_budget";
 /** A sprite or palette name, and a #rrggbb color. */
 export const NAME_PATTERN = /^[a-z][a-z0-9_]{0,31}$/;
 export const HEX_PATTERN = /^#[0-9a-fA-F]{6}$/;

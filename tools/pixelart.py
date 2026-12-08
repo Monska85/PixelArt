@@ -12,8 +12,9 @@ of the board's file system. The file name (without extension) is the ID. With
 the jsonschema package). Schedules are always checked in full, ties included
 (docs/format/schedule-v1.md), and a playlist they name that the source lacks is
 a warning. <source>/play.yaml, when it exists, is built as <out>/play/default.json (docs/format/play-v1.md);
-the schedule or playlists it names that the source lacks are warnings. The full validation of animations and
-playlists, including references between sprites, runs in the engine: see `make validate`.
+the schedule or playlists it names that the source lacks are warnings. An animation whose memory cost is over the
+release budget (docs/format/pixelart-v1.md#memory-cost) is an error, as in `make validate`. The full validation of
+animations and playlists, including references between sprites, runs in the engine: see `make validate`.
 
 The board command talks to a board over USB serial (--port, needs pyserial), to
 the simulator over its WebSocket (--ws ws://127.0.0.1:8765) or to a board over
@@ -110,6 +111,65 @@ def compact_json(document):
         return text.encode("utf-8")
     except UnicodeEncodeError as e:
         raise ValueError(f"text with a lone surrogate (U+{ord(e.object[e.start]):04X}), which UTF-8 cannot hold") from None
+
+
+# ---- animations: the memory cost of docs/format/pixelart-v1.md#memory-cost ----
+
+# Equal to the constants of lib/PixelEngine/src/pixelart_engine.h and web/src/engine/types.ts
+COST_PER_NODE = 8
+COST_PER_REF = 16
+COST_PER_ITEM = 28
+COST_PER_POINT = 3
+MEMORY_BUDGET = 40 * 1024
+
+
+def json_nodes(document):
+    """Every value and every object key of a JSON document, the nodes of its text. A parsed document keeps one copy of
+    a key written twice, which the engines count twice; the tools count the compact JSON they write, which has none."""
+    nodes, pending = 0, [document]
+    while pending:
+        value = pending.pop()
+        nodes += 1
+        if isinstance(value, dict):
+            nodes += len(value)
+            pending.extend(value.values())
+        elif isinstance(value, list):
+            pending.extend(value)
+    return nodes
+
+
+def _items(timeline):
+    """The timeline items and the `show` entries of a list of items, its loops included."""
+    items = refs = 0
+    pending = [timeline]
+    while pending:
+        for item in pending.pop():
+            items += 1
+            if not isinstance(item, dict):
+                continue
+            if isinstance(item.get("steps"), list):
+                pending.append(item["steps"])
+            if isinstance(item.get("show"), list):
+                refs += len(item["show"])
+    return items, refs
+
+
+def memory_cost(document):
+    """The memory cost of an animation: its JSON nodes, `show` entries, timeline items and points, each by its
+    weight. Counts what the document holds, so it is the cost the engine gives a valid animation."""
+    items = refs = points = 0
+    if isinstance(document, dict):
+        if isinstance(document.get("timeline"), list):
+            items, refs = _items(document["timeline"])
+        sprites = document.get("sprites")
+        for sprite in sprites.values() if isinstance(sprites, dict) else ():
+            value = sprite.get("points") if isinstance(sprite, dict) else None
+            if isinstance(value, list):
+                points += len(value)
+            elif isinstance(value, dict):
+                points += sum(len(group) for group in value.values() if isinstance(group, list))
+    return (COST_PER_NODE * json_nodes(document) + COST_PER_REF * refs + COST_PER_ITEM * items
+            + COST_PER_POINT * points)
 
 
 # ---- schedules: the validation and the winner rules of docs/format/schedule-v1.md ----
@@ -703,6 +763,13 @@ def build(source, out, use_schema):
                 if problems:
                     errors += 1
                     continue
+            cost = memory_cost(document) if kind == "animations" else 0
+            if cost > MEMORY_BUDGET:
+                # The release budget: the smallest board may not load such an animation
+                print(f"{path}: memory_budget: memory cost {cost} is over the budget of "
+                      f"{MEMORY_BUDGET}: the smallest board may not load it", file=sys.stderr)
+                errors += 1
+                continue
             if kind == "schedules":
                 # Always, with or without --schema: the dates and the ties are beyond the schema
                 diagnostics = check_schedule(document, len(data), set(built.get("playlists", ())),

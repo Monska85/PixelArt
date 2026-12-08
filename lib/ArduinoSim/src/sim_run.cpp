@@ -31,7 +31,8 @@ Selection:
                        built from animations/, playlists/ and schedules/ by `make data`)
   --list               list the animations in DIR/animations and exit
   --validate           check every animation, playlist and schedule in the data folder, then exit
-                       (status 1 if any file has an error)
+                       (status 1 if any file has an error; an animation over the memory budget
+                       counts as one)
   --anim NAME[,NAME]   run setup() then only these animations, instead of loop()
   --loops N            how many times to run loop() or the selected scenes (default 1, 0 = forever)
   --ws [PORT]          serve the command protocol over a WebSocket on 127.0.0.1 (default port 8765),

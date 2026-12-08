@@ -604,6 +604,37 @@ static void test_out_of_memory_at_end_leaves_everything_unchanged()
   TEST_ASSERT_FALSE(protocol::upload_active());
 }
 
+// An animation small in bytes whose storage does not fit: put_end answers out_of_memory instead of the board
+// aborting, and nothing is stored.
+static void test_out_of_memory_for_what_an_animation_stores_leaves_everything_unchanged()
+{
+  sim::reset();
+  TempData data("protocol");
+  data.write("animations/heavy.json", "old content");
+  setup();
+  Replies replies;
+  const std::string heavy = pixelart_test::many_refs_animation();
+  replies.send(put_begin(1, "animation", "heavy", heavy));
+  std::string begun = reply_json(replies.pop(), "put_begin");
+  TEST_ASSERT_TRUE_MESSAGE(begun.find("\"ok\":true") != std::string::npos, begun.c_str());
+  unsigned seq = 2;
+  for (size_t offset = 0; offset < heavy.size(); offset += protocol::MAX_CHUNK, seq++)
+  {
+    const std::string part = heavy.substr(offset, protocol::MAX_CHUNK);
+    replies.send(request(seq, R"("cmd":"put_chunk","offset":)" + std::to_string(offset) + R"(,"data":")" +
+                                  pixelart::base64_encode(part.data(), part.size()) + "\""));
+    replies.pop();
+  }
+  pixelart::set_heap_probe(pixelart_test::small_heap);
+  replies.send(request(seq, R"("cmd":"put_end")"));
+  std::string refused = reply_json(replies.pop(), "put_end");
+  pixelart::set_heap_probe(nullptr);
+  TEST_ASSERT_TRUE_MESSAGE(refused.find("\"out_of_memory\"") != std::string::npos, refused.c_str());
+  TEST_ASSERT_TRUE(read_file(data.root / "animations/heavy.json") == "old content");
+  TEST_ASSERT_FALSE(fs::exists(data.root / "upload.tmp"));
+  TEST_ASSERT_FALSE(protocol::upload_active());
+}
+
 static std::string boot_id_after_setup()
 {
   setup();
@@ -1632,6 +1663,7 @@ int main(int, char **)
   RUN_TEST(test_line_reader_limits);
   RUN_TEST(test_out_of_memory_at_begin_creates_nothing);
   RUN_TEST(test_out_of_memory_at_end_leaves_everything_unchanged);
+  RUN_TEST(test_out_of_memory_for_what_an_animation_stores_leaves_everything_unchanged);
   RUN_TEST(test_boot_id_differs_between_starts);
   RUN_TEST(test_idle_upload_ends_when_a_line_is_handled_without_poll);
   RUN_TEST(test_chunk_write_failure_cancels_the_upload);

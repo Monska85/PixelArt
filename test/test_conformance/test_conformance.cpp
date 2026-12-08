@@ -6,12 +6,14 @@
 #include <ArduinoJson.h>
 #include <pixelart_engine.h>
 #include <server_choice.h>
+#include <strict_json.h>
 #include <unity.h>
 
 #include <algorithm>
 #include <cstdio>
 #include <filesystem>
 #include <map>
+#include <utility>
 #include <set>
 #include <string>
 #include <vector>
@@ -126,6 +128,48 @@ static void test_valid_cases()
           }
     }
     TEST_ASSERT_FALSE_MESSAGE(player.next(frame), (name + ": more frames than expected").c_str());
+  }
+}
+
+// The loader counts what a document asks to store before it stores anything, to check its memory and reserve its
+// arrays. For every valid animation, the conformance cases and the test animations, the counts never fall short of
+// what the load stores, so no reserved array grows and the check never asks for less than the load takes.
+static void test_storage_counts_cover_what_a_load_stores()
+{
+  std::vector<std::pair<std::string, std::string>> animations;
+  for (const fs::path &file : cases("valid"))
+    animations.emplace_back(file.stem().string(), read_file(file));
+  for (const auto &entry : fs::directory_iterator(fs::path(pixelart_test::FIXTURE_DATA) / "animations"))
+    animations.emplace_back(entry.path().filename().string(), read_file(entry.path()));
+  animations.emplace_back("many_refs", pixelart_test::many_refs_animation());
+  animations.emplace_back("many_sprites", pixelart_test::many_sprites_animation());
+  animations.emplace_back("many_points", pixelart_test::many_points_animation());
+  for (const auto &animation_file : animations)
+  {
+    const std::string &name = animation_file.first, &json = animation_file.second;
+    JsonDocument doc;
+    const char *code = nullptr;
+    std::string message;
+    const int max_depth = 32; // the animation loader's nesting limit
+    TEST_ASSERT_TRUE_MESSAGE(
+        pixelart::parse_document(json.data(), json.size(), pixelart::MAX_FILE_SIZE, max_depth, doc, code, message),
+        (name + ": " + message).c_str());
+    const pixelart::StorageCounts counted = pixelart::count_storage(doc.as<JsonObjectConst>());
+
+    pixelart::Animation animation;
+    std::vector<pixelart::Diagnostic> diagnostics;
+    TEST_ASSERT_TRUE_MESSAGE(animation.load(json.data(), json.size(), diagnostics),
+                             (name + ": rejected:" + describe(diagnostics)).c_str());
+    const pixelart::StorageCounts stored = pixelart::AnimationTestAccess::stored(animation);
+    TEST_ASSERT_TRUE_MESSAGE(counted.sprites >= stored.sprites, (name + ": sprites").c_str());
+    TEST_ASSERT_TRUE_MESSAGE(counted.points >= stored.points, (name + ": points").c_str());
+    TEST_ASSERT_TRUE_MESSAGE(counted.largest_points >= stored.largest_points, (name + ": largest points").c_str());
+    TEST_ASSERT_TRUE_MESSAGE(counted.parts >= stored.parts, (name + ": parts").c_str());
+    TEST_ASSERT_TRUE_MESSAGE(counted.items >= stored.items, (name + ": items").c_str());
+    TEST_ASSERT_TRUE_MESSAGE(counted.items >= pixelart::AnimationTestAccess::children(animation),
+                             (name + ": item indexes").c_str());
+    TEST_ASSERT_TRUE_MESSAGE(counted.refs >= stored.refs, (name + ": references").c_str());
+    TEST_ASSERT_TRUE_MESSAGE(counted.recolors >= stored.recolors, (name + ": recolors").c_str());
   }
 }
 
@@ -489,6 +533,7 @@ int main(int, char **)
 {
   UNITY_BEGIN();
   RUN_TEST(test_valid_cases);
+  RUN_TEST(test_storage_counts_cover_what_a_load_stores);
   RUN_TEST(test_invalid_cases);
   RUN_TEST(test_restart_replays_from_start);
   RUN_TEST(test_playlist_valid_cases);

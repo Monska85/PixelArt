@@ -54,6 +54,7 @@ jobs:
           - 'test/**'
           - 'tools/**'
           - 'web/src/ui/board/updates.ts'
+          - 'web/src/engine/types.ts'
           - '.clang-format'
           - '.gitignore'
           - '.prettierignore'

@@ -35,7 +35,7 @@ std::vector<std::string> stored_ids(Kind kind);
 enum class Result
 {
   Ok,
-  OutOfMemory,  // the file or its parse does not fit in memory
+  OutOfMemory,  // the file, its parse or the animation it holds does not fit in memory
   StorageError, // the file cannot be read
   Invalid       // the engine rejects it: `diagnostics` says why
 };
@@ -52,6 +52,10 @@ using MemoryProbe = Memory (*)();
 // The memory now, from the probe.
 Memory memory();
 
+// Gives the engine the platform's heap measure, so the animation loader refuses an animation whose storage does not
+// fit with `out_of_memory` instead of aborting. Called once at boot, before any file is loaded.
+void begin();
+
 // Whether a file of `size` bytes fits in memory for its validation: one block for the file and
 // room for the parsed document. Always true when memory is not measured.
 bool memory_fits(size_t size);
@@ -59,6 +63,11 @@ bool memory_fits(size_t size);
 #ifdef PIXELART_SIM
 // Replaces the platform's memory measure; nullptr restores it. For tests.
 void set_memory_probe(MemoryProbe probe);
+
+// Stands in for the platform's own measure, which the simulator does not have, so the animation loader's check runs
+// as on the board, after begin(); nullptr: memory is not measured again. Also the default of the probe above. For
+// tests.
+void sim_set_platform_memory(MemoryProbe probe);
 #endif
 
 // A valid file a caller keeps after its validation, in the member of its kind.

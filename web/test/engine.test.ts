@@ -31,6 +31,11 @@ const codes = (source: string): string[] =>
   loadAnimation(text(source)).diagnostics.map((d) => `${d.severity}:${d.code}@${d.where}`);
 
 describe("strict JSON reader", () => {
+  it("counts every value and every key as written, a repeated key each time", () => {
+    const parsed = parse('{"a":[1,2,{}],"b":null,"a":"x"}');
+    expect(parsed.ok && parsed.nodes).toBe(10);
+  });
+
   it.each([
     ["a single quote", "{'a':1}"],
     ["an unquoted key", "{a:1}"],

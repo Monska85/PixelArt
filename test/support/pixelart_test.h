@@ -7,8 +7,12 @@
 
 #pragma once
 
+#include <animation_storage.h>
 #include <pixel_codec.h>
+#include <pixelart_engine.h>
 #include <sim.h>
+
+#include <algorithm>
 
 #include <cstdio>
 #include <cstdlib>
@@ -70,7 +74,10 @@ struct TempData
     storage::set_capacity(storage::DEFAULT_CAPACITY);
     storage::set_fail_writes(false);
     storage::set_read_all_failure(storage::ReadResult::Ok);
+    storage::set_out_of_memory_reads_of("");
     install::set_memory_probe(nullptr);
+    install::sim_set_platform_memory(nullptr);
+    pixelart::set_heap_probe(nullptr);
     settings::fail_brightness_saves(false);
     settings::fail_playlist_saves_after(-1);
     settings::fail_play_saves_after(-1);
@@ -110,6 +117,120 @@ inline std::string dot_animation(const char *color, int frames = 1, int ms = 100
          std::to_string(ms) + (brightness ? ",\"brightness\":" + std::to_string(brightness) : std::string()) +
          R"(,"sprites":{"d":{"points":{")" + color + R"(":[[0,0]]}}},"timeline":[)" + timeline + "]}";
 }
+
+// A valid animation small in bytes that stores many sprite references: `frames` frames that each show the dot
+// `refs` times (at most 32). 32 frames of 32 make 1,024 references, 16 KiB of storage on the host.
+inline std::string many_refs_animation(int frames = 32, int refs = 32)
+{
+  std::string show;
+  for (int i = 0; i < refs; i++)
+    show += std::string(i ? "," : "") + "\"d\"";
+  std::string timeline;
+  for (int i = 0; i < frames; i++)
+    timeline += std::string(i ? "," : "") + "{\"show\":[" + show + "]}";
+  return R"({"format":"pixelart/1","name":"refs","canvas":{"width":16,"height":16},)"
+         R"("sprites":{"d":{"points":{"#ff0000":[[0,0]]}}},"timeline":[)" +
+         timeline + "]}";
+}
+
+// A heap of 16 KiB for the animation loader: the dot animations fit, many_refs_animation() does not.
+inline pixelart::HeapInfo small_heap() { return {16 * 1024, 16 * 1024, true}; }
+
+// A valid animation that stores many names and sprites: a palette of 256 colors c0 to c255, all used; 63 sprites
+// s0 to s62 of 4 points, one of each of 4 colors (c0 to c251); a composite `all` of the 63 as parts; and a frame that
+// shows `all` with a recolor of c252 to c253 and c254 to c255, then a loop of a frame that shows s0 and s1.
+// Counts: 256 palette entries, 64 sprites, 252 points (4 in the largest), 63 parts, 3 items, 3 references and 2
+// recolors.
+inline std::string many_sprites_animation()
+{
+  std::string palette, sprites, parts;
+  for (int i = 0; i < 256; i++)
+  {
+    char hex[8];
+    std::snprintf(hex, sizeof hex, "#%02x%02x%02x", i, 255 - i, i / 2);
+    palette += std::string(i ? "," : "") + "\"c" + std::to_string(i) + "\":\"" + hex + "\"";
+  }
+  for (int s = 0; s < 63; s++)
+  {
+    std::string groups;
+    for (int j = 0; j < 4; j++)
+      groups += std::string(j ? "," : "") + "\"c" + std::to_string(4 * s + j) + "\":[[" + std::to_string(j) + ",0]]";
+    sprites += "\"s" + std::to_string(s) + "\":{\"points\":{" + groups + "}},";
+    parts += std::string(s ? "," : "") + "\"s" + std::to_string(s) + "\"";
+  }
+  return R"({"format":"pixelart/1","name":"sprites","canvas":{"width":16,"height":16},"palette":{)" + palette +
+         R"(},"sprites":{)" + sprites + R"("all":{"parts":[)" + parts +
+         R"(]}},"timeline":[{"show":["all"],"recolor":{"c252":"c253","c254":"c255"}},)"
+         R"({"loop":2,"steps":[{"show":["s0","s1"]}]}]})";
+}
+
+// A valid animation with the most points: one sprite of 4,096 red points, the positions 0 to 63 by 0 to 63, shown
+// in one frame. Counts: 1 sprite, 4,096 points, all in the largest, 1 item and 1 reference.
+inline std::string many_points_animation()
+{
+  std::string points;
+  for (int y = 0; y < 64; y++)
+    for (int x = 0; x < 64; x++)
+      points += std::string(x || y ? "," : "") + "[" + std::to_string(x) + "," + std::to_string(y) + "]";
+  return R"({"format":"pixelart/1","name":"points","canvas":{"width":16,"height":16},)"
+         R"("sprites":{"p":{"points":{"#ff0000":[)" +
+         points + R"(]}}},"timeline":[{"show":["p"]}]})";
+}
+
+} // namespace pixelart_test
+
+namespace pixelart
+{
+
+// Reads what a loaded animation stores, for the tests of the loader's memory check.
+struct AnimationTestAccess
+{
+  // What `animation` stores, counted as count_storage() counts it; `palette` stays 0, as the animation keeps no
+  // names.
+  static StorageCounts stored(const Animation &animation)
+  {
+    StorageCounts c;
+    c.sprites = animation.sprites_.size();
+    for (const Animation::Sprite &sprite : animation.sprites_)
+    {
+      c.points += sprite.points.size();
+      c.largest_points = std::max(c.largest_points, sprite.points.size());
+      c.parts += sprite.parts.size();
+    }
+    c.items = animation.items_.size();
+    c.refs = animation.refs_.size();
+    c.recolors = animation.recolors_.size();
+    return c;
+  }
+
+  static size_t children(const Animation &animation) { return animation.children_.size(); }
+
+  // The heap the loader's check asks for the storage counted in `c`, worked out by hand from what it stores: every
+  // array, the item indexes twice (the animation's and the loader's temporary lists), the colors at their limit,
+  // the bookkeeping of two arrays per sprite and 8 more, a name entry per palette entry, per used palette name
+  // and per sprite, and the duplicate point check's 2 byte key per point of the largest sprite in one more block.
+  static size_t needed(const StorageCounts &c)
+  {
+    return c.refs * sizeof(Animation::Ref) + c.items * sizeof(Animation::Item) + 2 * c.items * sizeof(uint32_t) +
+           c.sprites * sizeof(Animation::Sprite) + c.recolors * sizeof(Animation::Recolor) +
+           c.points * sizeof(Animation::Point) + c.parts * sizeof(Animation::Part) + MAX_COLORS * sizeof(Rgb) +
+           (2 * c.sprites + 8) * HEAP_BLOCK_OVERHEAD + (2 * c.palette + c.sprites) * NAME_ENTRY_BYTES +
+           c.largest_points * sizeof(uint16_t) + HEAP_BLOCK_OVERHEAD;
+  }
+
+  // The largest array of that storage, which needs one free block.
+  static size_t largest(const StorageCounts &c)
+  {
+    return std::max({c.refs * sizeof(Animation::Ref), c.items * sizeof(Animation::Item), c.items * sizeof(uint32_t),
+                     c.sprites * sizeof(Animation::Sprite), c.recolors * sizeof(Animation::Recolor),
+                     c.largest_points * sizeof(Animation::Point), MAX_COLORS * sizeof(Rgb)});
+  }
+};
+
+} // namespace pixelart
+
+namespace pixelart_test
+{
 
 // A 147 byte animation, the one the upload tests send.
 inline const std::string DOT =

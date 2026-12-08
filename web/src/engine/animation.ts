@@ -14,6 +14,10 @@ import {
   type JsonValue,
 } from "./json";
 import {
+  COST_PER_ITEM,
+  COST_PER_NODE,
+  COST_PER_POINT,
+  COST_PER_REF,
   DEFAULT_FRAME_MS,
   MAX_COLORS,
   MAX_COMPOSITE_DEPTH,
@@ -30,6 +34,8 @@ import {
   MAX_SHOW,
   MAX_SPRITES,
   MAX_TIMELINE_ITEMS,
+  MEMORY_BUDGET,
+  MEMORY_BUDGET_WARNING,
   MIN_COORD,
   NAME_PATTERN,
   HEX_PATTERN,
@@ -66,6 +72,8 @@ class Loader {
   private frameMs = DEFAULT_FRAME_MS;
   private totalPoints = 0;
   private totalItems = 0;
+  private totalRefs = 0;
+  private jsonNodes = 0;
   private palette = new Map<string, Rgb>();
   private paletteUsed = new Set<string>();
   private spriteIndex = new Map<string, number>();
@@ -577,6 +585,7 @@ class Loader {
           this.rotatedDefaultPivot.add(ref.sprite);
         this.spriteUsed[ref.sprite] = true;
         item.refs.push(ref);
+        this.totalRefs++;
       });
       this.checkDrawnPoints(item, showWhere);
     }
@@ -670,6 +679,18 @@ class Loader {
       if (!this.paletteUsed.has(name))
         this.warning("unused_color", keyPath("palette", name), `color "${name}" is never used`);
     }
+    // docs/format/pixelart-v1.md#memory-cost: the cost of a valid file
+    const cost =
+      COST_PER_NODE * this.jsonNodes +
+      COST_PER_REF * this.totalRefs +
+      COST_PER_ITEM * this.totalItems +
+      COST_PER_POINT * this.totalPoints;
+    if (cost > MEMORY_BUDGET)
+      this.warning(
+        MEMORY_BUDGET_WARNING,
+        "",
+        `memory cost ${cost} is over the budget of ${MEMORY_BUDGET}: the smallest board may not load it`,
+      );
   }
 
   run(bytes: Uint8Array): Animation | null {
@@ -683,6 +704,7 @@ class Loader {
       return null;
     }
     const root = parsed.value;
+    this.jsonNodes = parsed.nodes;
     if (!isObject(root)) {
       this.error("structure", "", "the document must be an object");
       return null;

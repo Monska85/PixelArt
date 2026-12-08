@@ -103,7 +103,8 @@ When the list gives the board nothing to play, it falls back, step by step:
 1. The board plays every playable playlist of the list in full, in the order of the list, then starts from the first again. A list of one playlist plays as a single playlist always did.
 2. In a playlist, it plays the enabled items in order, each with its repeats. An item whose animation is missing, invalid, or made for a different canvas is skipped. The board prints the reason on the serial port (once per boot) and goes on with the next item.
 3. The board reads each playlist again when it starts it. A playlist that it finds it cannot play at that moment, for example because every one of its animations turns out to be invalid, is skipped then, and the board goes on with the next one; when none is left, it falls back as above.
-4. While it plays every animation, the board looks at the list again after each pass, so a playlist that becomes playable, for example because one of its animations was uploaded, plays from the next pass.
+4. An animation that does not fit in the board's free memory (`out_of_memory`) is skipped for this turn only and loaded again at its next turn. A playlist that plays nothing, with its own file or at least one of its animations refused for `out_of_memory`, is skipped as in step 3, but only for about a minute: the board then chooses again and tries it again, because the memory it lacked depends on the moment. This holds whether the board finds it out while it chooses, reading the playlist's file, or while it plays the list. The board does not wait for that minute: it plays what it falls back to meanwhile. When the new choice leaves the list it fell back to, and the playlists tried again play nothing again so that the board falls back to the same list, that list goes on from the item after the one that played last, instead of starting again from its first playlist.
+5. While it plays every animation, the board looks at the list again after each pass, so a playlist that becomes playable, for example because one of its animations was uploaded, plays from the next pass.
 
 ### When the board chooses again
 
@@ -114,9 +115,10 @@ The board computes the list again:
 - at local midnight, when the local date changes, which the board notices when an animation ends;
 - when a playlist, a schedule or the play file `default` is stored or deleted: an upload (`put_end`), an update, `delete` or `delete_all`;
 - when `timezone` changes;
-- when the play settings change: `play`, `playlists`, `schedule`, or `playlist` as an older client sets it.
+- when the play settings change: `play`, `playlists`, `schedule`, or `playlist` as an older client sets it;
+- about a minute after a playlist was skipped for lack of memory, which the board notices when an animation ends or a pass of the list starts.
 
-A new list takes effect when the current animation ends: the animation playing at the moment finishes unchanged, and its remaining repeats are cut, as they were when the active playlist changed. A new list that is the same as the old one, the same playlists in the same order, keeps the position: the board goes on with the playlist and the item it was at. A different list starts from its first playlist. A playlist that is stored or deleted always starts the list again from its first playlist, even when the list is the same, as an upload or a deletion of a playlist restarted the active playlist before.
+A new list takes effect when the current animation ends: the animation playing at the moment finishes unchanged, and its remaining repeats are cut, as they were when the active playlist changed. A new list that is the same as the old one, the same playlists in the same order, keeps the position: the board goes on with the playlist and the item it was at. A different list starts from its first playlist, except a list the board comes back to after a failed memory retry (step 4 of [Playing the list](#playing-the-list)). A playlist that is stored or deleted always starts the list again from its first playlist, even when the list is the same, as an upload or a deletion of a playlist restarted the active playlist before.
 
 `status` reports the newest list at once in `play`, with the playlist the board plays, or the one it will start when the current animation ends ([protocol](../protocol/protocol-v1.md#status)). While an update connection holds the memory, it reports the last choice made, and the newest one once the connection ends.
 
@@ -135,7 +137,7 @@ The board never loops over years to choose: it resolves one date, over at most 6
 
 Like for animations, an implementation keeps at most 32 messages per file.
 
-Errors reject the playlist (the board then skips it as described above): `format_unsupported`, `structure` (which includes a file that is not strict JSON), `limit_exceeded`, and `canvas_mismatch` when the playlist is made for a different matrix than the board's.
+Errors reject the playlist (the board then skips it as described above): `format_unsupported`, `structure` (which includes a file that is not strict JSON), `limit_exceeded`, `canvas_mismatch` when the playlist is made for a different matrix than the board's, and `out_of_memory` when the board has not enough free memory to parse the file.
 
 Warnings, reported by the tools when they know the full set of animations, for example in CI:
 

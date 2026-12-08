@@ -67,6 +67,7 @@ Like for the other formats, an implementation keeps at most 32 messages per file
 | `format_unsupported` | The file is not an object, or its `format` is missing or not `pixelart-play/1`.                                                                                                                                                                 |
 | `structure`          | The file is not strict JSON (the YAML source of the tools: not strict YAML); a field is unknown, missing, `null` or of the wrong type; `default` has both keys or neither; an ID breaks the ID rule; `playlists` is empty or names an ID twice. |
 | `limit_exceeded`     | The file is larger than 1 KiB, or `playlists` has more than 8 IDs.                                                                                                                                                                              |
+| `out_of_memory`      | The board has not enough free memory to parse the file. The file may be valid: the error depends on the board and the moment.                                                                                                                   |
 
 Warnings never reject the file. The board reports them when the file is uploaded (`put_end`) and when an update installs it, and the tools report them when they know the full content:
 

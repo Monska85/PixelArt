@@ -31,6 +31,7 @@
 #include "protocol.h"
 #include "settings.h"
 #include "storage.h"
+#include "update_host.h"
 #include "update_icon.h"
 #include "updates.h"
 #include "pixelart_test.h"
@@ -3793,6 +3794,25 @@ static void test_a_manifest_within_memory_is_read_after_its_input_is_released()
   TEST_ASSERT_TRUE(total >= block + 200 * (65 + 36));
 }
 
+// A downloaded animation whose storage does not fit fails with out_of_memory, as a failed file, instead of the
+// board aborting; the stored file stays and the download is removed.
+static void test_an_animation_whose_storage_does_not_fit_fails_to_install_with_out_of_memory()
+{
+  TempData data("updates");
+  setup();
+  data.write("animations/heavy.json", "old content");
+  data.write("update.tmp", pixelart_test::many_refs_animation());
+  pixelart::set_heap_probe(pixelart_test::small_heap);
+  const Error result = updates::install_temp_file(Kind::Animation, "heavy");
+  pixelart::set_heap_probe(nullptr);
+  TEST_ASSERT_TRUE(result == Error::OutOfMemory);
+  TEST_ASSERT_TRUE(pixelart_test::read_file(data.root / "animations/heavy.json") == "old content");
+  TEST_ASSERT_FALSE(std::filesystem::exists(data.root / "update.tmp"));
+
+  data.write("update.tmp", pixelart_test::many_refs_animation());
+  TEST_ASSERT_TRUE(updates::install_temp_file(Kind::Animation, "heavy") == Error::None);
+}
+
 static void test_a_manifest_whose_document_does_not_fit_is_out_of_memory()
 {
   const std::string json = many_animations(200);
@@ -4130,6 +4150,7 @@ int main(int, char **)
   RUN_TEST(test_a_manifest_whose_lists_do_not_fit_is_out_of_memory);
   RUN_TEST(test_a_wrong_manifest_is_not_out_of_memory);
   RUN_TEST(test_a_check_whose_manifest_does_not_fit_reports_out_of_memory);
+  RUN_TEST(test_an_animation_whose_storage_does_not_fit_fails_to_install_with_out_of_memory);
   RUN_TEST(test_too_many_files_are_a_bad_manifest_even_without_memory);
   RUN_TEST(test_a_firmware_list_that_does_not_fit_is_out_of_memory);
   RUN_TEST(test_only_the_app_firmware_entries_count);

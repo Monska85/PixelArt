@@ -635,7 +635,8 @@ class SimulatorTest(SimulatorHarness):
 
 @unittest.skipUnless(SIMULATOR.is_file(), "needs the simulator (make sim-build)")
 class SimulatorValidateTest(unittest.TestCase):
-    """The simulator's --validate keeps at most 32 messages per file, as the playlist specification says."""
+    """The simulator's --validate: at most 32 messages per file, as the playlist specification says, and the
+    release memory budget."""
 
     def test_the_unknown_animation_warnings_of_a_playlist_stop_at_32(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -649,6 +650,21 @@ class SimulatorValidateTest(unittest.TestCase):
         self.assertEqual(process.returncode, 0)
         warnings = [line for line in process.stdout.splitlines() if " warning unknown_animation" in line]
         self.assertEqual(len(warnings), 32)
+
+    def test_an_animation_over_the_memory_budget_is_rejected(self):
+        # The release budget of docs/format/pixelart-v1.md#memory-cost: a warning of the engine, an error here
+        cases = ROOT / "conformance" / "valid"
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "animations").mkdir()
+            for name in ("memory_budget_at_limit", "memory_budget_over"):
+                shutil.copy(cases / f"{name}.json", Path(folder) / "animations" / f"{name}.json")
+            process = subprocess.run([str(SIMULATOR), "--validate", "--data", folder], capture_output=True,
+                                     text=True, timeout=20)
+        self.assertEqual(process.returncode, 1)
+        self.assertIn("/animations/memory_budget_over.json: error memory_budget", process.stdout)
+        self.assertNotIn("memory_budget_at_limit.json", process.stdout)
+        self.assertIn("2 files checked", process.stdout)
+        self.assertIn("1 rejected", process.stdout)
 
 
 class SimulatorWifiTest(SimulatorHarness):

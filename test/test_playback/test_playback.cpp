@@ -18,6 +18,7 @@
 #include "pixel_art.h"
 #include "protocol.h"
 #include "settings.h"
+#include "storage.h"
 #include "task_sync.h"
 #include "updates.h"
 #include "pixelart_test.h"
@@ -89,6 +90,9 @@ void tearDown()
 {
   task_sync::sim_block_loop(false);
   updates::sim_reset();
+  // A failed test skips the destructor of its TempData: the memory it took away comes back here too.
+  pixelart::set_heap_probe(nullptr);
+  storage::set_out_of_memory_reads_of("");
 }
 
 struct Run
@@ -492,6 +496,57 @@ static void test_local_midnight_switches_when_the_current_animation_ends()
   TEST_ASSERT_EQUAL_STRING("aaaaaaaabb", shown().c_str());
 }
 
+// The entry's playlist keeps failing for lack of memory, and the fallback has two items. a lasts a minute, so the
+// memory retry is due when it ends: the board leaves the fallback for the entry, which fails again, and comes back
+// to the fallback at its next item instead of its first, each time.
+static void test_a_memory_retry_that_fails_again_goes_on_with_the_fallback()
+{
+  TempData data("playback");
+  data.write("animations/a.json", dot_animation("#ff0000", 1, 60000));
+  data.write("animations/b.json", dot_animation("#00ff00", 1, 100));
+  data.write("animations/heavy.json", pixelart_test::many_refs_animation());
+  data.write("playlists/heavy.json", playlist_of({"heavy"}));
+  data.write("playlists/two.json", playlist_of({"a", "b"}));
+  data.write("schedules/default.json", schedule_of(R"(["two"])", R"({"month":1})", R"({"month":12})", R"(["heavy"])"));
+  updates::sim_set_local_date({2027, 3, 3});
+  setup();
+  pixelart::set_heap_probe(pixelart_test::small_heap);
+  play_from_storage(); // heavy plays nothing: two plays a, then the retry leaves it for heavy
+  TEST_ASSERT_EQUAL_STRING("a", shown().c_str());
+  play_from_storage(); // heavy plays nothing again: two goes on with b
+  TEST_ASSERT_EQUAL_STRING("ab", shown().c_str());
+  TEST_ASSERT_EQUAL(1, memory_skipped_playlist_count());
+  TEST_ASSERT_EQUAL_STRING("two", play_status().playing.c_str());
+  play_from_storage(); // a again, then the next retry
+  play_from_storage();
+  TEST_ASSERT_EQUAL_STRING("abab", shown().c_str());
+}
+
+// The choice cannot read the entry's playlist for lack of memory: it is left out for a minute, as one that plays
+// nothing for lack of memory, and tried again then.
+static void test_a_playlist_the_choice_cannot_read_for_memory_is_tried_again_a_minute_later()
+{
+  TempData data("playback");
+  write_abc(data, 1);
+  data.write("schedules/default.json", schedule_of(R"(["p_b"])", R"({"month":1})", R"({"month":12})", R"(["p_a"])"));
+  updates::sim_set_local_date({2027, 3, 3});
+  storage::set_out_of_memory_reads_of(playlist_file("p_a"));
+  setup(); // the choice cannot read p_a: the fallback p_b
+  TEST_ASSERT_EQUAL(1, memory_skipped_playlist_count());
+  TEST_ASSERT_EQUAL(0, skipped_playlist_count());
+  TEST_ASSERT_EQUAL_STRING("p_b", play_status().playing.c_str());
+
+  storage::set_out_of_memory_reads_of(""); // the memory is back, but the minute has not passed
+  play_from_storage();
+  TEST_ASSERT_EQUAL_STRING("b", shown().c_str());
+
+  sim::advance_us(60 * 1000000ULL);
+  play_from_storage();
+  TEST_ASSERT_EQUAL_STRING("ba", shown().c_str());
+  TEST_ASSERT_EQUAL(0, memory_skipped_playlist_count());
+  TEST_ASSERT_EQUAL_STRING("p_a", play_status().playing.c_str());
+}
+
 static void test_the_same_list_keeps_its_position()
 {
   TempData data("playback");
@@ -647,6 +702,8 @@ int main(int, char **)
   RUN_TEST(test_a_playlist_skipped_at_every_pass_is_remembered_once);
   RUN_TEST(test_automatic_plays_the_winning_entry_of_the_date);
   RUN_TEST(test_local_midnight_switches_when_the_current_animation_ends);
+  RUN_TEST(test_a_memory_retry_that_fails_again_goes_on_with_the_fallback);
+  RUN_TEST(test_a_playlist_the_choice_cannot_read_for_memory_is_tried_again_a_minute_later);
   RUN_TEST(test_the_same_list_keeps_its_position);
   RUN_TEST(test_a_stored_playlist_starts_the_list_again);
   RUN_TEST(test_a_stored_or_deleted_schedule_keeps_the_position_of_the_same_list);
