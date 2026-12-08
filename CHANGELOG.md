@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.5.1](https://github.com/Monska85/PixelArt/compare/v1.5.0...v1.5.1) (2026-12-08)
+
+
+### Fixed
+
+* install playlists and schedules before animations ([#70](https://github.com/Monska85/PixelArt/issues/70)) ([5beae61](https://github.com/Monska85/PixelArt/commit/5beae61b7dd60569bc1457ab4aa6e92d317c6973))
+* refuse animations that do not fit the board's memory ([#72](https://github.com/Monska85/PixelArt/issues/72)) ([bb30d06](https://github.com/Monska85/PixelArt/commit/bb30d061eaf2f2bf67b81632c235e9eca2522c59))
+
 ## [1.5.0](https://github.com/Monska85/PixelArt/compare/v1.4.0...v1.5.0) (2026-11-08)
 
 
