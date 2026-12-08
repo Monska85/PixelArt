@@ -16,7 +16,8 @@ export interface StorageSummary {
   playlists: number;
   /**
    * What one animation of average size takes, in whole file system blocks: the mean over the stored animations of
-   * known size of their sizes rounded up to blocks. Null when no animation of known size is stored.
+   * known size of their sizes rounded up to blocks. Null when no animation of known size is stored, or when they are
+   * all empty and the mean is 0.
    */
   averageAnimation: number | null;
   /** How many more animations of that size would fit, an estimate. Null when there is no average to go by. */
@@ -37,8 +38,9 @@ export function summarizeStorage(
   const free = total - used;
   // An animation whose size the board could not read tells nothing about the average.
   const known = animations.filter((a) => !sizeUnknown(a));
-  const averageAnimation =
-    known.length === 0 ? null : known.reduce((sum, a) => sum + blocksOf(a.size), 0) / known.length;
+  const mean = known.length === 0 ? 0 : known.reduce((sum, a) => sum + blocksOf(a.size), 0) / known.length;
+  // A mean of 0 (only empty animations) gives no estimate: dividing by it would say Infinity.
+  const averageAnimation = mean > 0 ? mean : null;
   const needed = averageAnimation ?? BLOCK_SIZE;
   return {
     total,

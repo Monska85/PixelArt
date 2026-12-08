@@ -50,7 +50,7 @@ export function StorageCard({ storage, animations, playlists, schedules }: Props
             {s.averageAnimation === null
               ? s.animations === 0
                 ? "Store an animation to see how many more would fit."
-                : "The board cannot read the size of its animations, so there is no estimate."
+                : "None of the stored animations has a known size above 0 B, so there is no estimate."
               : `Estimate: about ${plural(s.estimate ?? 0, "more animation")} of average size (${formatSize(s.averageAnimation)} each) would fit.`}
           </p>
         )}

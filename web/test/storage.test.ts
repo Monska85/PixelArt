@@ -82,4 +82,10 @@ describe("the storage summary", () => {
     const s = summarizeStorage({ total: TOTAL, used: 4_096 }, [UNKNOWN, UNKNOWN], []);
     expect(s).toMatchObject({ animations: 2, averageAnimation: null, estimate: null, full: false, low: false });
   });
+
+  it("has no estimate when every animation of known size is empty", () => {
+    // Empty files take no block, so the mean is 0 and no estimate is given.
+    const s = summarizeStorage({ total: TOTAL, used: 4_096 }, [anim(0), anim(0), UNKNOWN], []);
+    expect(s).toMatchObject({ animations: 3, averageAnimation: null, estimate: null, full: false, low: false });
+  });
 });
