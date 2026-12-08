@@ -312,7 +312,7 @@ function Library({ manifest, board, blocked, errors = [], onError, onDismiss }: 
             animations={manifest.animations.length}
             playlists={manifest.playlists.length}
             schedules={installableSchedules}
-            onInstall={(kinds) => void queue.install(everything(kinds), manifest)}
+            onInstall={(kinds) => void queue.install(everything(kinds), manifest, { confirmSpace: true })}
           />
         }
       />
@@ -358,7 +358,8 @@ function BoardListsNote({ lists }: { lists: LibraryBoard }) {
 
 /**
  * Install all: every published animation, every published playlist, or everything, which also brings the `schedules`
- * published schedules after the playlists (0 for a board that knows none).
+ * published schedules (0 for a board that knows none). The queue installs schedules and playlists before animations,
+ * and asks first when some animations will not fit.
  */
 function InstallAllMenu({
   disabled,

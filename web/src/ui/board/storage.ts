@@ -3,6 +3,7 @@
 // The space left on the board, for the Storage card of the Board view (docs/web/web-app-v1.md#storage).
 
 import { BLOCK_SIZE, blocksOf } from "../../queue/plan";
+import { sizeUnknown } from "../format";
 
 /** What the Storage card says, worked out from `info.storage` and the stored files. */
 export interface StorageSummary {
@@ -15,7 +16,8 @@ export interface StorageSummary {
   playlists: number;
   /**
    * What one animation of average size takes, in whole file system blocks: the mean over the stored animations of
-   * their sizes rounded up to blocks. Null when no animation is stored.
+   * known size of their sizes rounded up to blocks. Null when no animation of known size is stored, or when they are
+   * all empty and the mean is 0.
    */
   averageAnimation: number | null;
   /** How many more animations of that size would fit, an estimate. Null when there is no average to go by. */
@@ -28,14 +30,17 @@ export interface StorageSummary {
 
 export function summarizeStorage(
   storage: { total: number; used: number },
-  animations: ReadonlyArray<{ size: number }>,
+  animations: ReadonlyArray<{ size: number; sha256: string | null }>,
   playlists: ReadonlyArray<unknown>,
 ): StorageSummary {
   const total = Math.max(0, storage.total);
   const used = Math.min(Math.max(0, storage.used), total);
   const free = total - used;
-  const averageAnimation =
-    animations.length === 0 ? null : animations.reduce((sum, a) => sum + blocksOf(a.size), 0) / animations.length;
+  // An animation whose size the board could not read tells nothing about the average.
+  const known = animations.filter((a) => !sizeUnknown(a));
+  const mean = known.length === 0 ? 0 : known.reduce((sum, a) => sum + blocksOf(a.size), 0) / known.length;
+  // A mean of 0 (only empty animations) gives no estimate: dividing by it would say Infinity.
+  const averageAnimation = mean > 0 ? mean : null;
   const needed = averageAnimation ?? BLOCK_SIZE;
   return {
     total,

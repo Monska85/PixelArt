@@ -98,12 +98,17 @@ export function fromBase64(text: string): Uint8Array {
   return Uint8Array.from(binary, (c) => c.charCodeAt(0));
 }
 
-function parseEntry(e: unknown): Entry | null {
-  if (!isRecord(e)) return null;
-  if (typeof e.id !== "string" || !isCount(e.size)) return null;
+/**
+ * A list entry. `id` is always a text; `size` can be left out by a board on firmware older than #70 for a file whose
+ * size it cannot read, and counts as 0, as the current firmware sends it. A `size` that is present must be a whole
+ * number. The others can be left out (docs/protocol/protocol-v1.md#list).
+ */
+function parseEntry(e: unknown, kind: Kind): Entry {
+  if (!isRecord(e) || typeof e.id !== "string" || (e.size !== undefined && !isCount(e.size)))
+    throw new BoardError("protocol", `the board sent a ${kind} list entry without a valid id and size`);
   return {
     id: e.id,
-    size: e.size,
+    size: e.size === undefined ? 0 : e.size,
     sha256: typeof e.sha256 === "string" ? e.sha256 : null,
     name: typeof e.name === "string" && e.name !== "" ? e.name : null,
     version: isCount(e.version) ? e.version : null,
@@ -119,9 +124,9 @@ export async function listFiles(client: BoardClient, kind: Kind): Promise<Entry[
   let after: string | null = null;
   for (;;) {
     const reply: Body = await client.command("list", after === null ? { kind } : { kind, after });
-    const entries = (Array.isArray(reply.entries) ? reply.entries : [])
-      .map(parseEntry)
-      .filter((e): e is Entry => e !== null);
+    if (!Array.isArray(reply.entries))
+      throw new BoardError("protocol", `the board sent a ${kind} list without entries`);
+    const entries = reply.entries.map((e) => parseEntry(e, kind));
     out.push(...entries);
     if (out.length > MAX_LISTED_ENTRIES)
       throw new BoardError("protocol", `the board lists more than ${MAX_LISTED_ENTRIES} ${kind} files`);

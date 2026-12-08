@@ -60,11 +60,13 @@ test("installs the published animations, playlists and schedules over the port E
   await expect(page.getByTestId("connection-state")).toHaveText("Connected");
   expect(await portLog(page)).toEqual({ opens: 3, pickerRequests: 0 });
   await expect(page.getByTestId("content-not-installed")).toHaveCount(0);
-  // The site's play file is the last file of the same queue, after the schedules it can name, and no command sets
-  // the choice.
+  // The schedules, the playlists and the site's play file, which names them, come before the animations, in the same
+  // queue, and no command sets the choice.
   const uploads = commands.filter((c) => c.cmd === "put_begin").map((c) => c.kind);
-  expect(uploads.at(-1)).toBe("play");
   expect(uploads.indexOf("play")).toBeGreaterThan(uploads.lastIndexOf("schedule"));
+  expect(uploads.indexOf("play")).toBeGreaterThan(uploads.lastIndexOf("playlist"));
+  expect(uploads.indexOf("play")).toBeLessThan(uploads.indexOf("animation"));
+  expect(uploads.lastIndexOf("playlist")).toBeLessThan(uploads.indexOf("animation"));
   expect(commands.map((c) => c.cmd)).not.toContain("server_choice_set");
 });
 

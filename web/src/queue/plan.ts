@@ -4,7 +4,16 @@
 // what a file needs (missing, identical, different), which animations a playlist brings, how much space a batch
 // needs, in which order files go, and what became of them. The caller reads the board and sends the files.
 
-import { isArray, isObject, parseStrictJson, PLAYLIST_JSON_DEPTH, type Diagnostic } from "../engine";
+import {
+  isArray,
+  isObject,
+  MAX_PLAY_FILE_SIZE,
+  MAX_PLAYLIST_FILE_SIZE,
+  MAX_SCHEDULE_FILE_SIZE,
+  parseStrictJson,
+  PLAYLIST_JSON_DEPTH,
+  type Diagnostic,
+} from "../engine";
 import { sameSha, type Entry, type Kind, type WireDiagnostic } from "../protocol";
 import type { Manifest, Published } from "../release/manifest";
 
@@ -159,6 +168,53 @@ export function sendOrder<T extends { file: QueueFile }>(entries: T[]): T[] {
   return [...of("animation"), ...of("playlist"), ...of("schedule"), ...of("schedule_v2"), ...of("play")];
 }
 
+/**
+ * The order of an install from the Library or after a first install, the same as the board's own updates: format 2
+ * schedules, format 1 schedules, playlists, the play file, then the animations, each kind in the order given. The files
+ * that say what to play come before the animations, so a board that runs out of space still gets them. The play file
+ * comes after the schedules and playlists it names, so a queue that stops on one of them sends no play file and
+ * Automatic changes only once they are stored.
+ */
+export function installOrder<T extends { file: QueueFile }>(entries: T[]): T[] {
+  const of = (kind: Kind): T[] => entries.filter((e) => e.file.kind === kind);
+  return [...of("schedule_v2"), ...of("schedule"), ...of("playlist"), ...of("play"), ...of("animation")];
+}
+
+/**
+ * The free space an installed animation must leave, as the board's own updates keep it: room for the largest playlist,
+ * schedule or play file next to its old copy while it is replaced, and the same again for a new one (2 x 16 KiB).
+ */
+export const ANIMATION_RESERVE =
+  2 * blocksOf(Math.max(MAX_PLAYLIST_FILE_SIZE, MAX_SCHEDULE_FILE_SIZE, MAX_PLAY_FILE_SIZE));
+
+/**
+ * Plays the sends in order against the free space, in 4,096-byte blocks, and leaves out each animation the board's
+ * updates would leave out. The new copy is written next to the old one, which goes only once the new one is stored, so
+ * an animation needs its own blocks free; and after the swap it must leave ANIMATION_RESERVE free, unless it takes no
+ * more blocks than its old copy (old = 0 for a new animation). The other files need only their own blocks, which
+ * checkSpace then checks. `storage` unknown means no reserve.
+ */
+export function reserveSpace(
+  sends: PlanEntry[],
+  storage: { total: number; used: number } | null,
+): { sends: PlanEntry[]; noSpace: PlanEntry[] } {
+  if (!storage) return { sends, noSpace: [] };
+  let left = Math.max(0, storage.total - storage.used);
+  const kept: PlanEntry[] = [];
+  const noSpace: PlanEntry[] = [];
+  for (const e of sends) {
+    const size = blocksOf(e.file.bytes.length);
+    const freed = e.stored ? blocksOf(e.stored.size) : 0;
+    if (e.file.kind === "animation" && (left < size || (left + freed < size + ANIMATION_RESERVE && size > freed))) {
+      noSpace.push(e);
+      continue;
+    }
+    kept.push(e);
+    left += freed - size;
+  }
+  return { sends: kept, noSpace };
+}
+
 export type SendOutcome =
   | { status: "done"; warnings: WireDiagnostic[] }
   | { status: "cancelled" }
@@ -167,8 +223,11 @@ export type SendOutcome =
 
 export interface QueueSummary {
   uploaded: Array<{ file: QueueFile; warnings: Extract<SendOutcome, { status: "done" }>["warnings"] }>;
-  /** Not sent because the board has the same file, or because the user kept the board's file. */
-  skipped: Array<{ file: QueueFile; reason: "identical" | "kept" }>;
+  /**
+   * Not sent because the board has the same file, because the user kept the board's file, or (`no_space`) because an
+   * installed animation would leave less than ANIMATION_RESERVE free.
+   */
+  skipped: Array<{ file: QueueFile; reason: "identical" | "kept" | "no_space" }>;
   failed: { file: QueueFile; error: unknown } | null;
   notAttempted: QueueFile[];
   cancelled: boolean;

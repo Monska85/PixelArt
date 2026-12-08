@@ -96,8 +96,9 @@ export function useContentInstall(manifest: Manifest | null, enabled: boolean) {
       ...manifest.animations.map((entry) => ({ kind: "animation" as const, entry })),
       ...manifest.playlists.map((entry) => ({ kind: "playlist" as const, entry })),
       // Only a firmware that knows schedules gets them, and only one that knows the play file gets it: an older one
-      // answers invalid_kind. The play file goes last, in the same queue: a refused or cancelled install sends none
-      // of it, so Automatic changes only once the file is stored.
+      // answers invalid_kind. The queue sends them in installOrder, the play file after the schedules and playlists it
+      // names: a refused or cancelled install, or one that stops before it, sends none of it, so Automatic changes only
+      // once the file and what it names are stored.
       ...(supportsSchedules(client.info)
         ? manifest.schedules.map((entry) => ({ kind: "schedule" as const, entry }))
         : []),

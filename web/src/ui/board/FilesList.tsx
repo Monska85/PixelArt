@@ -19,7 +19,7 @@ import { MoreMenu } from "../common/MoreMenu";
 import type { PreviewData } from "../common/PreviewPanel";
 import { toShownError, type ShownError } from "../errors";
 import { jsonBytesToYaml, saveBytes } from "../files";
-import { formatSize } from "../format";
+import { formatEntrySize } from "../format";
 import { InstallMissingButton, MissingBadge, type MissingContext } from "./MissingAnimations";
 import { describeScheduleDeletion } from "./scheduleDeletion";
 
@@ -192,7 +192,7 @@ export function FilesList({
       cells: [
         ...(kind === "animation" ? [entry.version ?? ""] : []),
         <span key="size" data-testid={`size-${entry.id}`}>
-          {formatSize(entry.size)}
+          {formatEntrySize(entry)}
         </span>,
       ],
       actions: (

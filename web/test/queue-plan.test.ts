@@ -1,14 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import { describe, expect, it } from "vitest";
+import { MAX_PLAY_FILE_SIZE, MAX_PLAYLIST_FILE_SIZE, MAX_SCHEDULE_FILE_SIZE } from "../src/engine";
 import type { Entry } from "../src/protocol";
 import {
+  ANIMATION_RESERVE,
   BLOCK_SIZE,
   blocksOf,
   checkSpace,
   dedupe,
+  installOrder,
   planAgainstBoard,
   playlistAnimations,
+  reserveSpace,
   resolveAnimations,
   runSends,
   sendOrder,
@@ -138,10 +142,109 @@ describe("the order files are sent in", () => {
   });
 });
 
-describe("space", () => {
-  const entries = (...files: Array<[QueueFile, Entry | null]>): PlanEntry[] =>
-    files.map(([f, stored]) => ({ file: f, status: stored ? "different" : "missing", stored }));
+describe("the order of an install", () => {
+  it("installs schedules, playlists and the play file before the animations, each kind in the order given", () => {
+    const entries = [
+      file("animation", "a2"),
+      file("play", "default"),
+      file("playlist", "p1"),
+      file("schedule", "s1"),
+      file("animation", "a1"),
+      file("schedule_v2", "t1"),
+      file("playlist", "p2"),
+    ].map((f) => ({ file: f }));
+    expect(installOrder(entries).map((e) => `${e.file.kind}/${e.file.id}`)).toEqual([
+      "schedule_v2/t1",
+      "schedule/s1",
+      "playlist/p1",
+      "playlist/p2",
+      "play/default",
+      "animation/a2",
+      "animation/a1",
+    ]);
+  });
+});
 
+const entries = (...files: Array<[QueueFile, Entry | null]>): PlanEntry[] =>
+  files.map(([f, stored]) => ({ file: f, status: stored ? "different" : "missing", stored }));
+
+describe("the animation reserve", () => {
+  const ids = (list: PlanEntry[]): string[] => list.map((e) => e.file.id);
+
+  it("is 32 KiB, eight blocks", () => {
+    expect(ANIMATION_RESERVE).toBe(32768);
+    expect(ANIMATION_RESERVE / BLOCK_SIZE).toBe(8);
+  });
+
+  it("skips an animation that would leave less than the reserve free, and goes on with the next ones", () => {
+    // 40,960 free: a (one block) leaves 36,864; b (two blocks) would leave 28,672 and is skipped; c (one block) leaves 32,768.
+    const sends = entries(
+      [file("animation", "a", 100), null],
+      [file("animation", "b", 5000), null],
+      [file("animation", "c", 4096), null],
+    );
+    const result = reserveSpace(sends, { total: 49152, used: 8192 });
+    expect(ids(result.sends)).toEqual(["a", "c"]);
+    expect(ids(result.noSpace)).toEqual(["b"]);
+  });
+
+  it("asks the other files only for their own blocks", () => {
+    // 8,192 free: the playlist and the schedule fit in their own blocks, the animation does not leave the reserve.
+    const sends = entries(
+      [file("schedule", "s", 100), null],
+      [file("playlist", "p", 100), null],
+      [file("animation", "a", 100), null],
+    );
+    const result = reserveSpace(sends, { total: 16384, used: 8192 });
+    expect(ids(result.sends)).toEqual(["s", "p"]);
+    expect(ids(result.noSpace)).toEqual(["a"]);
+  });
+
+  it("counts what the files before take, and what a replaced animation gives back afterwards", () => {
+    // 36,864 free. The playlist takes one block: the animation would then leave 28,672.
+    const after = entries([file("playlist", "p", 100), null], [file("animation", "a", 100), null]);
+    expect(ids(reserveSpace(after, { total: 45056, used: 8192 }).noSpace)).toEqual(["a"]);
+    // 32,768 free: a new animation would leave 28,672, a replacement of the same size takes no more blocks and fits.
+    const added = entries([file("animation", "b", 4096), null]);
+    expect(ids(reserveSpace(added, { total: 45056, used: 12288 }).noSpace)).toEqual(["b"]);
+    const replaced = entries([file("animation", "a", 4096), entry("a", 4096, 9)]);
+    expect(ids(reserveSpace(replaced, { total: 45056, used: 12288 }).sends)).toEqual(["a"]);
+    // 36,864 free: a replaces 8,192 with 4,096 and gives the old blocks back once stored, so b fits after it.
+    const both = entries([file("animation", "a", 4096), entry("a", 8192, 9)], [file("animation", "b", 4096), null]);
+    expect(ids(reserveSpace(both, { total: 45056, used: 8192 }).sends)).toEqual(["a", "b"]);
+  });
+
+  it("replaces an animation of the same size on a board with less than the reserve free", () => {
+    // 8,192 free: the new copy of a (two blocks) is written next to the old one, which then goes.
+    const sends = entries([file("animation", "a", 5000), entry("a", 8000, 9)]);
+    const result = reserveSpace(sends, { total: 65536, used: 57344 });
+    expect(ids(result.sends)).toEqual(["a"]);
+    expect(result.noSpace).toEqual([]);
+  });
+
+  it("asks a replacement that grows to leave the reserve free after the swap, and room for the new copy", () => {
+    // 32,768 free: a grows from one block to two and leaves 28,672 after the swap.
+    const grows = entries([file("animation", "a", 5000), entry("a", 4096, 9)]);
+    expect(ids(reserveSpace(grows, { total: 45056, used: 12288 }).noSpace)).toEqual(["a"]);
+    // 36,864 free: the same replacement leaves 32,768 after the swap.
+    expect(ids(reserveSpace(grows, { total: 45056, used: 8192 }).sends)).toEqual(["a"]);
+    // 4,096 free: a shrinks from three blocks to two, but its new copy needs two blocks next to the old one.
+    const shrinks = entries([file("animation", "a", 5000), entry("a", 12288, 9)]);
+    expect(ids(reserveSpace(shrinks, { total: 65536, used: 61440 }).noSpace)).toEqual(["a"]);
+  });
+
+  it("derives the reserve from the largest playlist, schedule and play file, as the board does", () => {
+    const largest = Math.max(MAX_PLAYLIST_FILE_SIZE, MAX_SCHEDULE_FILE_SIZE, MAX_PLAY_FILE_SIZE);
+    expect(ANIMATION_RESERVE).toBe(2 * blocksOf(largest));
+  });
+
+  it("keeps every file when the board reports no storage", () => {
+    const sends = entries([file("animation", "a", 99999), null]);
+    expect(reserveSpace(sends, null)).toEqual({ sends, noSpace: [] });
+  });
+});
+
+describe("space", () => {
   it("rounds every file up to whole blocks of 4,096 bytes", () => {
     expect(BLOCK_SIZE).toBe(4096);
     expect(blocksOf(1)).toBe(4096);

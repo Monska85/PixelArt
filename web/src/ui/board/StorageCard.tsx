@@ -48,7 +48,9 @@ export function StorageCard({ storage, animations, playlists, schedules }: Props
         {known && (
           <p className="text-sm text-muted-foreground" data-testid="storage-estimate">
             {s.averageAnimation === null
-              ? "Store an animation to see how many more would fit."
+              ? s.animations === 0
+                ? "Store an animation to see how many more would fit."
+                : "None of the stored animations has a known size above 0 B, so there is no estimate."
               : `Estimate: about ${plural(s.estimate ?? 0, "more animation")} of average size (${formatSize(s.averageAnimation)} each) would fit.`}
           </p>
         )}

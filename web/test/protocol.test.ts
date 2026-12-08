@@ -348,6 +348,51 @@ describe("files", () => {
     expect(page).toBeLessThanOrEqual(17);
   });
 
+  it("refuses a list reply with an entry whose id is missing or malformed, or whose size is malformed", async () => {
+    const good = { id: "a", size: 1, sha256: "0".repeat(64) };
+    const bad: unknown[] = [
+      { id: "b", size: null },
+      { id: "b", size: "1" },
+      { id: "b", size: -1 },
+      { id: "b", size: 1.5 },
+      { size: 1 },
+      { id: 7, size: 1 },
+      "b",
+      null,
+    ];
+    for (const entry of bad) {
+      board.override = (r) =>
+        r.cmd === "list" ? { ok: true, kind: "animation", entries: [good, entry], more: false } : undefined;
+      await expect(listFiles(client, "animation")).rejects.toMatchObject({ code: "protocol" });
+    }
+    board.override = (r) => (r.cmd === "list" ? { ok: true, kind: "animation", more: false } : undefined);
+    await expect(listFiles(client, "animation")).rejects.toMatchObject({ code: "protocol" });
+  });
+
+  it("lists an entry with only an id, from a board on older firmware, with size 0", async () => {
+    board.override = (r) =>
+      r.cmd === "list"
+        ? {
+            ok: true,
+            kind: "animation",
+            entries: [{ id: "a", size: 1, sha256: "0".repeat(64) }, { id: "b" }],
+            more: false,
+          }
+        : undefined;
+    expect(await listFiles(client, "animation")).toEqual([
+      { id: "a", size: 1, sha256: "0".repeat(64), name: null, version: null },
+      { id: "b", size: 0, sha256: null, name: null, version: null },
+    ]);
+  });
+
+  it("accepts a list entry without sha256, name or version", async () => {
+    board.override = (r) =>
+      r.cmd === "list" ? { ok: true, kind: "animation", entries: [{ id: "a", size: 1 }], more: false } : undefined;
+    expect(await listFiles(client, "animation")).toEqual([
+      { id: "a", size: 1, sha256: null, name: null, version: null },
+    ]);
+  });
+
   it("stops when a page ends before the id it continues after", async () => {
     let page = 0;
     board.override = (r) =>

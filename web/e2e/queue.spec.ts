@@ -155,7 +155,9 @@ test("installing a playlist from the Library brings the animations it names", as
   await showPlaylists(page);
   await page.getByRole("button", { name: "Install default" }).click();
   await expect(toastWith(page, "Installed 2 animations and 1 playlist")).toBeVisible();
-  await expect(summary(page)).toContainText("Installed: wreath, snowflake, default");
+  // An install sends the playlist before its animations, as the board's own updates do.
+  await expect(summary(page)).toContainText("Installed: default, wreath, snowflake");
+  await expect(page.getByRole("status").filter({ hasText: "uploaded with warnings" })).toHaveCount(0);
   await expect(summary(page)).toContainText("Skipped, the board has the same file: star");
   for (const [kind, id] of [
     ["animations", "snowflake"],
