@@ -61,39 +61,39 @@ sprites:
       smoke: [[11, 2], [10, 1], [11, 0]]
 
 timeline:
-  - show: [{ sprite: flakes, at: [0, 0], wrap: true }, cabin, smoke_b]
-  - show: [{ sprite: flakes, at: [0, 1], wrap: true }, cabin, smoke_b]
-  - show: [{ sprite: flakes, at: [0, 2], wrap: true }, cabin, smoke_a]
-  - show: [{ sprite: flakes, at: [0, 3], wrap: true }, cabin, smoke_a]
+  - show: [{ sprite: flakes, move: [0, 1], wrap: true }, cabin, smoke_b]
+    repeat: 2
+  - show: [{ sprite: flakes, at: [0, 2], move: [0, 1], wrap: true }, cabin, smoke_a]
+    repeat: 2
   - show: [{ sprite: flakes, at: [0, 4], wrap: true }, cabin, smoke_b]
   - show: [{ sprite: flakes, at: [0, 5], wrap: true }, cabin, smoke_b]
     recolor: { window: window_dim }
-  - show: [{ sprite: flakes, at: [0, 6], wrap: true }, cabin, smoke_a]
-  - show: [{ sprite: flakes, at: [0, 7], wrap: true }, cabin, smoke_a]
-  - show: [{ sprite: flakes, at: [0, 8], wrap: true }, cabin, smoke_b]
-  - show: [{ sprite: flakes, at: [0, 9], wrap: true }, cabin, smoke_b]
-  - show: [{ sprite: flakes, at: [0, 10], wrap: true }, cabin, smoke_a]
-  - show: [{ sprite: flakes, at: [0, 11], wrap: true }, cabin, smoke_a]
+  - show: [{ sprite: flakes, at: [0, 6], move: [0, 1], wrap: true }, cabin, smoke_a]
+    repeat: 2
+  - show: [{ sprite: flakes, at: [0, 8], move: [0, 1], wrap: true }, cabin, smoke_b]
+    repeat: 2
+  - show: [{ sprite: flakes, at: [0, 10], move: [0, 1], wrap: true }, cabin, smoke_a]
+    repeat: 2
   - show: [{ sprite: flakes, at: [0, 12], wrap: true }, cabin, smoke_b]
   - show: [{ sprite: flakes, at: [0, 13], wrap: true }, cabin, smoke_b]
     recolor: { window: window_dim }
-  - show: [{ sprite: flakes, at: [0, 14], wrap: true }, cabin, smoke_a]
-  - show: [{ sprite: flakes, at: [0, 15], wrap: true }, cabin, smoke_a]
-  - show: [{ sprite: flakes, at: [0, 16], wrap: true }, cabin, smoke_b]
-  - show: [{ sprite: flakes, at: [0, 17], wrap: true }, cabin, smoke_b]
-  - show: [{ sprite: flakes, at: [0, 18], wrap: true }, cabin, smoke_a]
-  - show: [{ sprite: flakes, at: [0, 19], wrap: true }, cabin, smoke_a]
+  - show: [{ sprite: flakes, at: [0, 14], move: [0, 1], wrap: true }, cabin, smoke_a]
+    repeat: 2
+  - show: [{ sprite: flakes, at: [0, 16], move: [0, 1], wrap: true }, cabin, smoke_b]
+    repeat: 2
+  - show: [{ sprite: flakes, at: [0, 18], move: [0, 1], wrap: true }, cabin, smoke_a]
+    repeat: 2
   - show: [{ sprite: flakes, at: [0, 20], wrap: true }, cabin, smoke_b]
   - show: [{ sprite: flakes, at: [0, 21], wrap: true }, cabin, smoke_b]
     recolor: { window: window_dim }
-  - show: [{ sprite: flakes, at: [0, 22], wrap: true }, cabin, smoke_a]
-  - show: [{ sprite: flakes, at: [0, 23], wrap: true }, cabin, smoke_a]
-  - show: [{ sprite: flakes, at: [0, 24], wrap: true }, cabin, smoke_b]
-  - show: [{ sprite: flakes, at: [0, 25], wrap: true }, cabin, smoke_b]
-  - show: [{ sprite: flakes, at: [0, 26], wrap: true }, cabin, smoke_a]
-  - show: [{ sprite: flakes, at: [0, 27], wrap: true }, cabin, smoke_a]
+  - show: [{ sprite: flakes, at: [0, 22], move: [0, 1], wrap: true }, cabin, smoke_a]
+    repeat: 2
+  - show: [{ sprite: flakes, at: [0, 24], move: [0, 1], wrap: true }, cabin, smoke_b]
+    repeat: 2
+  - show: [{ sprite: flakes, at: [0, 26], move: [0, 1], wrap: true }, cabin, smoke_a]
+    repeat: 2
   - show: [{ sprite: flakes, at: [0, 28], wrap: true }, cabin, smoke_b]
   - show: [{ sprite: flakes, at: [0, 29], wrap: true }, cabin, smoke_b]
     recolor: { window: window_dim }
-  - show: [{ sprite: flakes, at: [0, 30], wrap: true }, cabin, smoke_a]
-  - show: [{ sprite: flakes, at: [0, 31], wrap: true }, cabin, smoke_a]
+  - show: [{ sprite: flakes, at: [0, 30], move: [0, 1], wrap: true }, cabin, smoke_a]
+    repeat: 2

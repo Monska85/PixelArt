@@ -2,6 +2,7 @@ format: pixelart/1
 name: Panda
 version: 1
 canvas: { width: 16, height: 16 }
+frame_ms: 220
 
 palette:
   black: "#6a6a7a"
@@ -81,44 +82,24 @@ sprites:
 
 timeline:
   - show: [{ sprite: panda, at: [0, 0] }, bamboo0, bamboo0]
-    ms: 220
   - show: [{ sprite: panda, at: [0, 1] }, bamboo0, bamboo0]
-    ms: 220
   - show: [{ sprite: panda, at: [0, 0] }, bamboo0, bamboo0]
-    ms: 220
   - show: [{ sprite: panda, at: [0, 1] }, bamboo0, bamboo0]
-    ms: 220
   - show: [{ sprite: panda, at: [0, 0] }, bamboo1, bamboo1]
-    ms: 220
   - show: [{ sprite: panda, at: [0, 1] }, bamboo1, bamboo1]
-    ms: 220
   - show: [{ sprite: panda, at: [0, 0] }, bamboo1, bamboo1]
-    ms: 220
   - show: [{ sprite: panda, at: [0, 1] }, bamboo1, bamboo1]
-    ms: 220
   - show: [{ sprite: panda, at: [0, 0] }, bamboo2, bamboo2]
-    ms: 220
   - show: [{ sprite: panda, at: [0, 1] }, bamboo2, bamboo2]
-    ms: 220
   - show: [{ sprite: panda, at: [0, 0] }, bamboo2, bamboo2]
-    ms: 220
   - show: [{ sprite: panda, at: [0, 1] }, bamboo2, bamboo2]
-    ms: 220
   - show: [{ sprite: panda, at: [0, 0] }, bamboo3, bamboo3]
-    ms: 220
   - show: [{ sprite: panda, at: [0, 1] }, bamboo3, bamboo3]
-    ms: 220
   - show: [{ sprite: panda, at: [0, 0] }, bamboo3, bamboo3]
-    ms: 220
   - show: [{ sprite: panda, at: [0, 1] }, bamboo3, bamboo3]
-    ms: 220
   - show: [{ sprite: panda, at: [0, 0] }, bamboo4, bamboo4]
-    ms: 220
   - show: [{ sprite: panda, at: [0, 1] }, bamboo4, bamboo4]
-    ms: 220
   - show: [{ sprite: panda, at: [0, 0] }, bamboo4, bamboo4]
-    ms: 220
   - show: [{ sprite: panda, at: [0, 1] }, bamboo4, bamboo4]
-    ms: 220
   - show: [panda, bamboo4]
     ms: 900

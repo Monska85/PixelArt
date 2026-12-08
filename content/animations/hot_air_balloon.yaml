@@ -46,34 +46,34 @@ sprites:
 
 timeline:
   - show: [{ sprite: clouds, at: [0, 0], wrap: true }, { sprite: balloon, at: [0, 1] }, { sprite: flame, at: [0, 1] }]
-  - show: [{ sprite: clouds, at: [0, 0], wrap: true }, { sprite: balloon, at: [0, 1] }, { sprite: flame, at: [0, 1] }]
+    repeat: 2
   - show: [{ sprite: clouds, at: [0, 1], wrap: true }, { sprite: balloon, at: [0, 1] }]
-  - show: [{ sprite: clouds, at: [0, 1], wrap: true }, { sprite: balloon, at: [0, 1] }]
+    repeat: 2
   - show: [{ sprite: clouds, at: [0, 2], wrap: true }, { sprite: balloon, at: [0, 1] }]
-  - show: [{ sprite: clouds, at: [0, 2], wrap: true }, { sprite: balloon, at: [0, 1] }]
+    repeat: 2
   - show: [{ sprite: clouds, at: [0, 3], wrap: true }, { sprite: balloon, at: [0, 2] }, { sprite: flame, at: [0, 2] }]
-  - show: [{ sprite: clouds, at: [0, 3], wrap: true }, { sprite: balloon, at: [0, 2] }, { sprite: flame, at: [0, 2] }]
+    repeat: 2
   - show: [{ sprite: clouds, at: [0, 4], wrap: true }, { sprite: balloon, at: [0, 2] }]
-  - show: [{ sprite: clouds, at: [0, 4], wrap: true }, { sprite: balloon, at: [0, 2] }]
+    repeat: 2
   - show: [{ sprite: clouds, at: [0, 5], wrap: true }, { sprite: balloon, at: [0, 2] }]
-  - show: [{ sprite: clouds, at: [0, 5], wrap: true }, { sprite: balloon, at: [0, 2] }]
+    repeat: 2
   - show: [{ sprite: clouds, at: [0, 6], wrap: true }, { sprite: balloon, at: [0, 1] }, { sprite: flame, at: [0, 1] }]
-  - show: [{ sprite: clouds, at: [0, 6], wrap: true }, { sprite: balloon, at: [0, 1] }, { sprite: flame, at: [0, 1] }]
+    repeat: 2
   - show: [{ sprite: clouds, at: [0, 7], wrap: true }, { sprite: balloon, at: [0, 1] }]
-  - show: [{ sprite: clouds, at: [0, 7], wrap: true }, { sprite: balloon, at: [0, 1] }]
+    repeat: 2
   - show: [{ sprite: clouds, at: [0, 8], wrap: true }, { sprite: balloon, at: [0, 1] }]
-  - show: [{ sprite: clouds, at: [0, 8], wrap: true }, { sprite: balloon, at: [0, 1] }]
+    repeat: 2
   - show: [{ sprite: clouds, at: [0, 9], wrap: true }, { sprite: balloon, at: [0, 2] }, { sprite: flame, at: [0, 2] }]
-  - show: [{ sprite: clouds, at: [0, 9], wrap: true }, { sprite: balloon, at: [0, 2] }, { sprite: flame, at: [0, 2] }]
+    repeat: 2
   - show: [{ sprite: clouds, at: [0, 10], wrap: true }, { sprite: balloon, at: [0, 2] }]
-  - show: [{ sprite: clouds, at: [0, 10], wrap: true }, { sprite: balloon, at: [0, 2] }]
+    repeat: 2
   - show: [{ sprite: clouds, at: [0, 11], wrap: true }, { sprite: balloon, at: [0, 2] }]
-  - show: [{ sprite: clouds, at: [0, 11], wrap: true }, { sprite: balloon, at: [0, 2] }]
+    repeat: 2
   - show: [{ sprite: clouds, at: [0, 12], wrap: true }, { sprite: balloon, at: [0, 1] }, { sprite: flame, at: [0, 1] }]
-  - show: [{ sprite: clouds, at: [0, 12], wrap: true }, { sprite: balloon, at: [0, 1] }, { sprite: flame, at: [0, 1] }]
+    repeat: 2
   - show: [{ sprite: clouds, at: [0, 13], wrap: true }, { sprite: balloon, at: [0, 1] }]
-  - show: [{ sprite: clouds, at: [0, 13], wrap: true }, { sprite: balloon, at: [0, 1] }]
+    repeat: 2
   - show: [{ sprite: clouds, at: [0, 14], wrap: true }, { sprite: balloon, at: [0, 1] }]
-  - show: [{ sprite: clouds, at: [0, 14], wrap: true }, { sprite: balloon, at: [0, 1] }]
+    repeat: 2
   - show: [{ sprite: clouds, at: [0, 15], wrap: true }, { sprite: balloon, at: [0, 2] }, { sprite: flame, at: [0, 2] }]
-  - show: [{ sprite: clouds, at: [0, 15], wrap: true }, { sprite: balloon, at: [0, 2] }, { sprite: flame, at: [0, 2] }]
+    repeat: 2

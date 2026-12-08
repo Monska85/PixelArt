@@ -2,6 +2,7 @@ format: pixelart/1
 name: Laser Sabers
 version: 1
 canvas: { width: 16, height: 16 }
+frame_ms: 150
 
 palette:
   hilt: "#b8c0d0"
@@ -206,19 +207,13 @@ timeline:
   - show: [fg_hilt, fg10]
     ms: 45
   - show: [fg_hilt, fg10]
-    ms: 150
   - show: [fg_hilt, fg10]
-    ms: 150
     recolor: { g: g_d }
   - show: [fg_hilt, fg10]
-    ms: 150
   - show: [fg_hilt, fg10]
-    ms: 150
   - show: [fg_hilt, fg10]
-    ms: 150
     recolor: { g: g_d }
   - show: [fg_hilt, fg10]
-    ms: 150
   - show: [{ sprite: bg_off, at: [-6, 0] }, fg_hilt, fg10]
     ms: 120
   - show: [{ sprite: bg_off, at: [-4, 0] }, fg_hilt, fg10]
@@ -250,19 +245,13 @@ timeline:
   - show: [bg9, fg_hilt, fg10]
     ms: 50
   - show: [bg9, fg_hilt, fg10]
-    ms: 150
   - show: [bg9, fg_hilt, fg10]
-    ms: 150
     recolor: { g: g_d }
   - show: [bg9, fg_hilt, fg10]
-    ms: 150
   - show: [bg9, fg_hilt, fg10]
-    ms: 150
   - show: [bg9, fg_hilt, fg10]
-    ms: 150
     recolor: { g: g_d }
   - show: [bg9, fg_hilt, fg10]
-    ms: 150
   - show: [bg_swing, fg_hilt, fg10]
     ms: 80
   - show: [bg_hit, fg_hilt, fg10, spark]
@@ -275,12 +264,9 @@ timeline:
   - show: [bg_swing, fg_hilt, fg10]
     ms: 80
   - show: [bg9, fg_hilt, fg10]
-    ms: 150
   - show: [bg9, fg_hilt, fg10]
-    ms: 150
     recolor: { g: g_d }
   - show: [bg9, fg_hilt, fg10]
-    ms: 150
   - show: [bg_swing, fg_hilt, fg10]
     ms: 80
   - show: [bg_hit2, fg_hilt, fg10, spark2]
@@ -293,19 +279,13 @@ timeline:
   - show: [bg_swing, fg_hilt, fg10]
     ms: 80
   - show: [bg9, fg_hilt, fg10]
-    ms: 150
   - show: [bg9, fg_hilt, fg10]
-    ms: 150
     recolor: { g: g_d }
   - show: [bg9, fg_hilt, fg10]
-    ms: 150
   - show: [bg9, fg_hilt, fg10]
-    ms: 150
   - show: [bg9, fg_hilt, fg10]
-    ms: 150
     recolor: { g: g_d }
   - show: [bg9, fg_hilt, fg10]
-    ms: 150
   - show: [bg9, fg_hilt, fg10]
     ms: 35
   - show: [bg8, fg_hilt, fg10]

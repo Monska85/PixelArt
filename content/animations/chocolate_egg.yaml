@@ -2,6 +2,7 @@ format: pixelart/1
 name: Chocolate Egg
 version: 1
 canvas: { width: 16, height: 16 }
+frame_ms: 120
 
 palette:
   foil: "#b03ad0"
@@ -19,16 +20,7 @@ sprites:
       foil: [[5, 14], [6, 14], [7, 14], [8, 14], [9, 14], [10, 14], [7, 15], [8, 15]]
   egg:
     points:
-      choc: [
-          [7, 2], [8, 2], [7, 3], [8, 3], [9, 3], [7, 4], [8, 4], [9, 4], [10, 4], [7, 5], [8, 5], [9, 5],
-          [10, 5], [11, 5], [7, 6], [8, 6], [9, 6], [10, 6], [11, 6], [7, 7], [8, 7], [9, 7], [10, 7],
-          [11, 7], [12, 7], [3, 8], [4, 8], [5, 8], [6, 8], [7, 8], [8, 8], [9, 8], [10, 8], [11, 8],
-          [12, 8], [3, 9], [5, 9], [7, 9], [9, 9], [11, 9]
-        ]
-      choc_l: [
-          [6, 3], [5, 4], [6, 4], [4, 5], [5, 5], [6, 5], [4, 6], [5, 6], [6, 6], [3, 7], [4, 7], [5, 7],
-          [6, 7]
-        ]
+      choc: [[4, 8], [6, 8], [8, 8], [10, 8], [12, 8], [3, 9], [5, 9], [7, 9], [9, 9], [11, 9]]
   cracked:
     points:
       crack: [[3, 9], [4, 8], [5, 9], [6, 8], [7, 9], [8, 8], [9, 9], [10, 8], [11, 9], [12, 8]]
@@ -64,12 +56,6 @@ sprites:
           [10, 4], [9, 5], [10, 5], [8, 6], [9, 6], [7, 7], [8, 7], [6, 8], [7, 8], [5, 9], [6, 9],
           [4, 10], [5, 10], [3, 11], [4, 11]
         ]
-  shine11:
-    points:
-      spark: [
-          [11, 6], [10, 7], [11, 7], [9, 8], [10, 8], [8, 9], [9, 9], [7, 10], [8, 10], [6, 11], [7, 11],
-          [5, 12], [6, 12], [4, 13], [5, 13]
-        ]
   shine14:
     points:
       spark: [
@@ -83,13 +69,6 @@ sprites:
           [12, 7]
         ]
       foil_l: [[9, 6], [10, 6], [11, 6], [4, 7], [6, 7]]
-  shared1:
-    points:
-      foil: [
-          [5, 4], [6, 4], [7, 4], [9, 4], [10, 4], [4, 5], [5, 5], [6, 5], [7, 5], [8, 5], [9, 5], [10, 5],
-          [11, 5]
-        ]
-      foil_l: [[8, 4]]
   shared2:
     points:
       foil: [
@@ -127,55 +106,57 @@ sprites:
           [7, 13], [8, 13], [9, 13], [10, 13]
         ]
       foil_l: [[11, 12], [11, 13]]
+  shared1:
+    points:
+      bow: [[7, 0], [8, 0], [6, 1], [7, 1], [8, 1], [9, 1], [5, 0], [10, 0]]
+      foil: [
+          [5, 4], [6, 4], [7, 4], [9, 4], [10, 4], [4, 5], [5, 5], [6, 5], [7, 5], [8, 5], [9, 5], [10, 5], [11, 5],
+          [7, 2], [8, 2], [6, 3], [8, 3], [9, 3]
+        ]
+      foil_l: [[8, 4], [7, 3]]
+  group0:
+    parts: [shared0, shared1, shared2, shared5, shared7]
+  group1:
+    parts: [shared4, top, egg]
+  group2:
+    parts: [shared4, cracked]
+  group3:
+    parts: [group0, wrapped]
+  group4:
+    parts: [group1, shared0, shared1]
 
 timeline:
-  - show: [shared0, shared1, shared2, shared3, shared5, shared6, shared7, wrapped]
+  - show: [group3]
     ms: 900
-  - show: [shared0, shared1, shared2, shared3, shared5, shared6, shared7, wrapped, shine2]
+  - show: [group3, shine2]
     ms: 70
-  - show: [shared0, shared1, shared2, shared3, shared5, shared6, shared7, wrapped, shine5]
+  - show: [group3, shine5]
     ms: 70
-  - show: [shared0, shared1, shared2, shared3, shared5, shared6, shared7, wrapped, shine8]
+  - show: [group3, { sprite: shine8, move: [1, 2] }]
     ms: 70
-  - show: [shared0, shared1, shared2, shared3, shared5, shared6, shared7, wrapped, shine11]
+    repeat: 2
+  - show: [group3, shine14]
     ms: 70
-  - show: [shared0, shared1, shared2, shared3, shared5, shared6, shared7, wrapped, shine14]
-    ms: 70
-  - show: [shared4, egg, shared0, shared1, shared2, shared3, shared5, shared6, shared7]
-    ms: 120
-  - show: [shared4, egg, shared0, shared1, shared2, shared3, shared5, shared6]
-    ms: 120
-  - show: [shared4, egg, shared0, shared1, shared2, shared3, shared6]
-    ms: 120
-  - show: [shared4, egg, shared0, shared1, shared3, shared6]
-    ms: 120
-  - show: [shared4, egg, shared1, shared3, shared6]
-    ms: 120
-  - show: [shared4, egg, shared3, shared6]
-    ms: 120
-  - show: [shared4, egg, shared3]
-    ms: 120
-  - show: [shared4, egg]
+  - show: [group1, group0]
+  - show: [group4, shared2, shared5]
+  - show: [group4, shared2]
+  - show: [group4]
+  - show: [group1, shared1]
+  - show: [group1, shared3, shared6]
+  - show: [group1, shared3]
+  - show: [group1]
     ms: 700
-  - show: [shared4, cracked, top]
+  - show: [group2, top]
     ms: 400
-  - show: [shared4, cracked, { sprite: surprise, at: [0, 2] }, { sprite: top, at: [0, -1] }]
+  - show: [group2, { sprite: surprise, at: [0, 2], move: [0, -1] }, { sprite: top, at: [0, -1], move: [0, -1] }]
     ms: 140
-  - show: [shared4, cracked, { sprite: surprise, at: [0, 1] }, { sprite: top, at: [0, -2] }]
+    repeat: 2
+  - show: [group2, surprise, { sprite: top, at: [0, -4], move: [0, -2] }]
     ms: 140
-  - show: [shared4, cracked, { sprite: surprise, at: [0, 0] }, { sprite: top, at: [0, -4] }]
-    ms: 140
-  - show: [shared4, cracked, { sprite: surprise, at: [0, 0] }, { sprite: top, at: [0, -6] }]
-    ms: 140
-  - show: [shared4, cracked, surprise]
-    ms: 220
-  - show: [shared4, cracked, { sprite: surprise, at: [0, -1] }, spark]
-    ms: 220
-  - show: [shared4, cracked, surprise]
-    ms: 220
-  - show: [shared4, cracked, { sprite: surprise, at: [0, -1] }, spark]
-    ms: 220
-  - show: [shared4, cracked, surprise]
-    ms: 220
-  - show: [shared4, cracked, { sprite: surprise, at: [0, -1] }, spark]
-    ms: 220
+    repeat: 2
+  - loop: 3
+    steps:
+      - show: [group2, surprise]
+        ms: 220
+      - show: [group2, { sprite: surprise, at: [0, -1] }, spark]
+        ms: 220

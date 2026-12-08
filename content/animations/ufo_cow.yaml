@@ -2,6 +2,7 @@ format: pixelart/1
 name: UFO and Cow
 version: 1
 canvas: { width: 16, height: 16 }
+frame_ms: 260
 
 palette:
   dome: "#7fe0ff"
@@ -25,47 +26,65 @@ palette:
 
 sprites:
   ufo:
+    at: [2, 1]
     points:
       dome_shine: [[4, 0]]
       dome: [[5, 0], [6, 0], [7, 0], [3, 1], [4, 1], [7, 1], [8, 1], [2, 2], [3, 2], [8, 2], [9, 2]]
       alien: [[5, 1], [6, 1], [4, 2], [6, 2]]
       alien_eye: [[5, 2], [7, 2]]
       hull: [
-          [1, 3], [2, 3], [3, 3], [4, 3], [5, 3], [6, 3], [7, 3], [8, 3], [9, 3], [10, 3], [0, 4], [2, 4],
-          [3, 4], [5, 4], [6, 4], [8, 4], [9, 4], [11, 4]
+          [1, 3], [2, 3], [3, 3], [4, 3], [5, 3], [6, 3], [7, 3], [8, 3], [9, 3], [10, 3], [0, 4], [2, 4], [3, 4],
+          [5, 4], [6, 4], [8, 4], [9, 4], [11, 4]
         ]
-      l1: [[1, 4], [10, 4]]
-      l2: [[4, 4]]
-      l3: [[7, 4]]
       under: [[1, 5], [2, 5], [3, 5], [4, 5], [5, 5], [6, 5], [7, 5], [8, 5], [9, 5], [10, 5]]
+      dim: [[1, 4], [10, 4], [4, 4], [7, 4]]
+  light1:
+    at: [2, 1]
+    points:
+      l1: [[1, 4], [10, 4]]
+  light2:
+    at: [2, 1]
+    points:
+      l2: [[4, 4]]
+  light3:
+    at: [2, 1]
+    points:
+      l3: [[7, 4]]
+  ufo_l1:
+    parts: [ufo, light1]
+  ufo_l2:
+    parts: [ufo, light2]
+  ufo_l3:
+    parts: [ufo, light3]
+  cow:
+    points:
+      cow_k: [[6, 0], [9, 0], [0, 1], [3, 1], [4, 1], [2, 2], [3, 2], [4, 2], [7, 2], [5, 4], [6, 4]]
+      cow_w: [
+          [7, 0], [8, 0], [1, 1], [2, 1], [5, 1], [6, 1], [7, 1], [8, 1], [9, 1], [1, 2], [5, 2], [6, 2], [8, 2],
+          [9, 2], [1, 3], [2, 3], [3, 3], [4, 3], [5, 3], [6, 3], [7, 3], [1, 4], [2, 4], [3, 4], [4, 4], [7, 4],
+          [3, 5]
+        ]
+      snout: [[8, 3], [9, 3]]
+  legs_a:
+    points:
+      cow_w: [[1, 5], [5, 5], [7, 5]]
+  legs_b:
+    points:
+      cow_w: [[0, 5], [6, 5], [8, 5]]
   cow_a:
-    points:
-      cow_k: [[6, 0], [9, 0], [0, 1], [3, 1], [4, 1], [2, 2], [3, 2], [4, 2], [7, 2], [5, 4], [6, 4]]
-      cow_w: [
-          [7, 0], [8, 0], [1, 1], [2, 1], [5, 1], [6, 1], [7, 1], [8, 1], [9, 1], [1, 2], [5, 2], [6, 2],
-          [8, 2], [9, 2], [1, 3], [2, 3], [3, 3], [4, 3], [5, 3], [6, 3], [7, 3], [1, 4], [2, 4], [3, 4],
-          [4, 4], [7, 4], [1, 5], [3, 5], [5, 5], [7, 5]
-        ]
-      snout: [[8, 3], [9, 3]]
+    at: [3, 9]
+    parts: [cow, legs_a]
   cow_b:
-    points:
-      cow_k: [[6, 0], [9, 0], [0, 1], [3, 1], [4, 1], [2, 2], [3, 2], [4, 2], [7, 2], [5, 4], [6, 4]]
-      cow_w: [
-          [7, 0], [8, 0], [1, 1], [2, 1], [5, 1], [6, 1], [7, 1], [8, 1], [9, 1], [1, 2], [5, 2], [6, 2],
-          [8, 2], [9, 2], [1, 3], [2, 3], [3, 3], [4, 3], [5, 3], [6, 3], [7, 3], [1, 4], [2, 4], [3, 4],
-          [4, 4], [7, 4], [0, 5], [3, 5], [6, 5], [8, 5]
-        ]
-      snout: [[8, 3], [9, 3]]
-  grass:
-    points:
-      grass: [
-          [0, 15], [1, 15], [2, 15], [3, 15], [4, 15], [5, 15], [6, 15], [7, 15], [8, 15], [9, 15],
-          [10, 15], [11, 15], [12, 15], [13, 15], [14, 15], [15, 15]
-        ]
-      grass_d: [[1, 14], [5, 14], [12, 14], [14, 14]]
+    at: [3, 9]
+    parts: [cow, legs_b]
   stars:
     points:
       star: [[1, 1], [14, 2], [10, 0], [2, 8], [15, 9]]
+      grass: [
+          [0, 15], [1, 15], [2, 15], [3, 15], [4, 15], [5, 15], [6, 15], [7, 15], [8, 15], [9, 15], [10, 15], [11, 15],
+          [12, 15], [13, 15], [14, 15], [15, 15]
+        ]
+      grass_d: [[1, 14], [5, 14], [12, 14], [14, 14]]
   beam:
     points:
       beam_a: [
@@ -80,76 +99,50 @@ sprites:
           [10, 12], [11, 12], [12, 12], [2, 14], [3, 14], [4, 14], [5, 14], [6, 14], [7, 14], [8, 14],
           [9, 14], [10, 14], [11, 14], [12, 14], [13, 14]
         ]
+  group0:
+    parts: [stars, cow_a]
+  group1:
+    parts: [stars, beam]
 
 timeline:
-  - show: [stars, grass, { sprite: cow_a, at: [3, 9] }, { sprite: ufo, at: [-12, 1] }]
+  - show: [group0, { sprite: ufo_l1, at: [-14, 0] }]
     ms: 140
-    recolor: { l2: dim, l3: dim }
-  - show: [stars, grass, { sprite: cow_a, at: [3, 9] }, { sprite: ufo, at: [-9, 1] }]
+  - show: [group0, { sprite: ufo_l2, at: [-11, 0] }]
     ms: 140
-    recolor: { l1: dim, l3: dim }
-  - show: [stars, grass, { sprite: cow_a, at: [3, 9] }, { sprite: ufo, at: [-6, 1] }]
+  - show: [group0, { sprite: ufo_l3, at: [-8, 0] }]
     ms: 140
-    recolor: { l1: dim, l2: dim }
-  - show: [stars, grass, { sprite: cow_a, at: [3, 9] }, { sprite: ufo, at: [-3, 1] }]
+  - show: [group0, { sprite: ufo_l1, at: [-5, 0] }]
     ms: 140
-    recolor: { l2: dim, l3: dim }
-  - show: [stars, grass, { sprite: cow_a, at: [3, 9] }, { sprite: ufo, at: [0, 1] }]
+  - show: [group0, { sprite: ufo_l2, at: [-2, 0] }]
     ms: 140
-    recolor: { l1: dim, l3: dim }
-  - show: [stars, grass, { sprite: cow_a, at: [3, 9] }, { sprite: ufo, at: [2, 1] }]
+  - show: [group0, ufo_l3]
     ms: 140
-    recolor: { l1: dim, l2: dim }
-  - show: [stars, grass, { sprite: cow_a, at: [3, 9] }, { sprite: ufo, at: [2, 1] }]
-    ms: 260
-    recolor: { l2: dim, l3: dim }
-  - show: [stars, grass, { sprite: cow_a, at: [3, 9] }, { sprite: ufo, at: [2, 1] }]
-    ms: 260
-    recolor: { l1: dim, l3: dim }
-  - show: [stars, grass, { sprite: cow_a, at: [3, 9] }, { sprite: ufo, at: [2, 1] }]
-    ms: 260
-    recolor: { l1: dim, l2: dim }
-  - show: [stars, grass, beam, { sprite: cow_a, at: [3, 9] }, { sprite: ufo, at: [2, 1] }]
-    ms: 260
-    recolor: { l2: dim, l3: dim }
-  - show: [stars, grass, beam, { sprite: cow_b, at: [3, 9] }, { sprite: ufo, at: [2, 1] }]
-    ms: 260
-    recolor: { l1: dim, l3: dim, beam_a: beam_b, beam_b: beam_a }
-  - show: [stars, grass, beam, { sprite: cow_a, at: [3, 8] }, { sprite: ufo, at: [2, 1] }]
-    ms: 260
-    recolor: { l1: dim, l2: dim }
-  - show: [stars, grass, beam, { sprite: cow_b, at: [3, 7] }, { sprite: ufo, at: [2, 1] }]
-    ms: 260
-    recolor: { l2: dim, l3: dim, beam_a: beam_b, beam_b: beam_a }
-  - show: [stars, grass, beam, { sprite: cow_a, at: [3, 6] }, { sprite: ufo, at: [2, 1] }]
-    ms: 260
-    recolor: { l1: dim, l3: dim }
-  - show: [stars, grass, beam, { sprite: cow_b, at: [3, 5] }, { sprite: ufo, at: [2, 1] }]
-    ms: 260
-    recolor: { l1: dim, l2: dim, beam_a: beam_b, beam_b: beam_a }
-  - show: [stars, grass, beam, { sprite: cow_a, at: [3, 4] }, { sprite: ufo, at: [2, 1] }]
-    ms: 260
-    recolor: { l2: dim, l3: dim }
-  - show: [stars, grass, beam, { sprite: cow_b, at: [3, 3] }, { sprite: ufo, at: [2, 1] }]
-    ms: 260
-    recolor: { l1: dim, l3: dim, beam_a: beam_b, beam_b: beam_a }
-  - show: [stars, grass, beam, { sprite: ufo, at: [2, 1] }]
+  - show: [group0, ufo_l1]
+  - show: [group0, ufo_l2]
+  - show: [group0, ufo_l3]
+  - show: [group1, cow_a, ufo_l1]
+  - show: [group1, cow_b, ufo_l2]
+    recolor: { beam_a: beam_b, beam_b: beam_a }
+  - show: [group1, { sprite: cow_a, at: [3, 8] }, ufo_l3]
+  - show: [group1, { sprite: cow_b, at: [3, 7] }, ufo_l1]
+    recolor: { beam_a: beam_b, beam_b: beam_a }
+  - show: [group1, { sprite: cow_a, at: [3, 6] }, ufo_l2]
+  - show: [group1, { sprite: cow_b, at: [3, 5] }, ufo_l3]
+    recolor: { beam_a: beam_b, beam_b: beam_a }
+  - show: [group1, { sprite: cow_a, at: [3, 4] }, ufo_l1]
+  - show: [group1, { sprite: cow_b, at: [3, 3] }, ufo_l2]
+    recolor: { beam_a: beam_b, beam_b: beam_a }
+  - show: [group1, ufo_l3]
     ms: 400
-    recolor: { l1: dim, l2: dim }
-  - show: [stars, grass, { sprite: ufo, at: [2, 1] }]
+  - show: [stars, ufo_l1]
     ms: 500
-    recolor: { l2: dim, l3: dim }
-  - show: [stars, grass, { sprite: ufo, at: [4, 0] }]
+  - show: [stars, { sprite: ufo_l2, at: [2, -1] }]
     ms: 100
-    recolor: { l1: dim, l3: dim }
-  - show: [stars, grass, { sprite: ufo, at: [7, -1] }]
+  - show: [stars, { sprite: ufo_l3, at: [5, -2] }]
     ms: 100
-    recolor: { l1: dim, l2: dim }
-  - show: [stars, grass, { sprite: ufo, at: [11, -2] }]
+  - show: [stars, { sprite: ufo_l1, at: [9, -3] }]
     ms: 100
-    recolor: { l2: dim, l3: dim }
-  - show: [stars, grass, { sprite: ufo, at: [16, -3] }]
+  - show: [stars, { sprite: ufo_l2, at: [14, -4] }]
     ms: 100
-    recolor: { l1: dim, l3: dim }
-  - show: [stars, grass]
+  - show: [stars]
     ms: 900

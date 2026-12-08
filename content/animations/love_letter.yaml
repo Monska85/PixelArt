@@ -2,6 +2,7 @@ format: pixelart/1
 name: Love Letter
 version: 1
 canvas: { width: 16, height: 16 }
+frame_ms: 220
 
 palette:
   paper: "#f5ecd8"
@@ -84,41 +85,20 @@ sprites:
 timeline:
   - show: [closed]
     ms: 1100
-  - show: [{ sprite: closed, at: [0, -1] }]
-    ms: 100
-  - show: [closed]
-    ms: 100
-  - show: [{ sprite: closed, at: [0, -1] }]
-    ms: 100
-  - show: [closed]
-    ms: 100
+  - loop: 2
+    steps:
+      - show: [{ sprite: closed, at: [0, -1], move: [0, 1] }]
+        ms: 100
+        repeat: 2
   - show: [flap, front]
     ms: 300
-  - show: [flap, { sprite: heart, at: [4, 9] }, front]
+  - show: [flap, { sprite: heart, at: [4, 9], move: [0, -2] }, front]
     ms: 120
-  - show: [flap, { sprite: heart, at: [4, 7] }, front]
+    repeat: 4
+  - show: [flap, { sprite: heart, at: [4, 2], move: [0, -1] }, front]
     ms: 120
-  - show: [flap, { sprite: heart, at: [4, 5] }, front]
-    ms: 120
-  - show: [flap, { sprite: heart, at: [4, 3] }, front]
-    ms: 120
-  - show: [flap, { sprite: heart, at: [4, 2] }, front]
-    ms: 120
-  - show: [flap, { sprite: heart, at: [4, 1] }, front]
-    ms: 120
-  - show: [flap, { sprite: heart, at: [4, 0] }, front, spark_b]
-    ms: 220
-  - show: [flap, { sprite: heart, at: [4, 1] }, front, spark_a]
-    ms: 220
-  - show: [flap, { sprite: heart, at: [4, 0] }, front, spark_b]
-    ms: 220
-  - show: [flap, { sprite: heart, at: [4, 1] }, front, spark_a]
-    ms: 220
-  - show: [flap, { sprite: heart, at: [4, 0] }, front, spark_b]
-    ms: 220
-  - show: [flap, { sprite: heart, at: [4, 1] }, front, spark_a]
-    ms: 220
-  - show: [flap, { sprite: heart, at: [4, 0] }, front, spark_b]
-    ms: 220
-  - show: [flap, { sprite: heart, at: [4, 1] }, front, spark_a]
-    ms: 220
+    repeat: 2
+  - loop: 4
+    steps:
+      - show: [flap, { sprite: heart, at: [4, 0] }, front, spark_b]
+      - show: [flap, { sprite: heart, at: [4, 1] }, front, spark_a]
