@@ -2,6 +2,7 @@ format: pixelart/1
 name: Confetti
 version: 1
 canvas: { width: 16, height: 16 }
+frame_ms: 110
 
 palette:
   cone_r: "#e8213a"
@@ -207,54 +208,29 @@ timeline:
   - show: [cone, puff]
     ms: 90
   - show: [cone, c1]
-    ms: 110
   - show: [cone, c2]
-    ms: 110
   - show: [cone, c3]
-    ms: 110
   - show: [cone, c4]
-    ms: 110
   - show: [cone, c5]
-    ms: 110
   - show: [cone, c6]
-    ms: 110
   - show: [cone, c7]
-    ms: 110
   - show: [cone, c8]
-    ms: 110
   - show: [cone, c9]
-    ms: 110
   - show: [cone, c10]
-    ms: 110
   - show: [cone, c11]
-    ms: 110
   - show: [cone, c12]
-    ms: 110
   - show: [cone, c13]
-    ms: 110
   - show: [cone, c14]
-    ms: 110
   - show: [cone, c15]
-    ms: 110
   - show: [cone, c16]
-    ms: 110
   - show: [cone, c17]
-    ms: 110
   - show: [cone, c18]
-    ms: 110
   - show: [cone, c19]
-    ms: 110
   - show: [cone, c20]
-    ms: 110
   - show: [cone, c21]
-    ms: 110
   - show: [cone, c22]
-    ms: 110
   - show: [cone, c23]
-    ms: 110
   - show: [cone, c24]
-    ms: 110
   - show: [cone, c25]
-    ms: 110
   - show: [cone]
     ms: 500

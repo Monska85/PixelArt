@@ -2,6 +2,7 @@ format: pixelart/1
 name: Volcano
 version: 1
 canvas: { width: 16, height: 16 }
+frame_ms: 120
 
 palette:
   rock: "#6a4a3a"
@@ -138,51 +139,17 @@ timeline:
     steps:
       - show: [cone]
         ms: 700
-      - show: [cone, e0]
-        ms: 120
-      - show: [cone, e1]
-        ms: 120
-      - show: [cone, e2]
-        ms: 120
-      - show: [cone, e3]
-        ms: 120
-      - show: [cone, e4]
-        ms: 120
-      - show: [cone, e5]
-        ms: 120
-      - show: [cone, e6]
-        ms: 120
-      - show: [cone, e7]
-        ms: 120
-      - show: [cone, e8]
-        ms: 120
-      - show: [cone, e9]
-        ms: 120
-      - show: [cone, e10]
-        ms: 120
-      - show: [cone, e11]
-        ms: 120
-      - show: [cone, e0]
-        ms: 120
-      - show: [cone, e1]
-        ms: 120
-      - show: [cone, e2]
-        ms: 120
-      - show: [cone, e3]
-        ms: 120
-      - show: [cone, e4]
-        ms: 120
-      - show: [cone, e5]
-        ms: 120
-      - show: [cone, e6]
-        ms: 120
-      - show: [cone, e7]
-        ms: 120
-      - show: [cone, e8]
-        ms: 120
-      - show: [cone, e9]
-        ms: 120
-      - show: [cone, e10]
-        ms: 120
-      - show: [cone, e11]
-        ms: 120
+      - loop: 2
+        steps:
+          - show: [cone, e0]
+          - show: [cone, e1]
+          - show: [cone, e2]
+          - show: [cone, e3]
+          - show: [cone, e4]
+          - show: [cone, e5]
+          - show: [cone, e6]
+          - show: [cone, e7]
+          - show: [cone, e8]
+          - show: [cone, e9]
+          - show: [cone, e10]
+          - show: [cone, e11]

@@ -2,6 +2,7 @@ format: pixelart/1
 name: Befana Stocking
 version: 1
 canvas: { width: 16, height: 16 }
+frame_ms: 80
 
 palette:
   cuff: "#ffffff"
@@ -75,63 +76,31 @@ sprites:
 timeline:
   - show: [nail, stocking]
     ms: 900
-  - show: [nail, { sprite: sweet0, at: [0, -4] }, stocking]
-    ms: 80
-  - show: [nail, { sprite: sweet0, at: [0, -3] }, stocking]
-    ms: 80
-  - show: [nail, { sprite: sweet0, at: [0, -2] }, stocking]
-    ms: 80
-  - show: [nail, { sprite: sweet0, at: [0, -1] }, stocking]
-    ms: 80
-  - show: [nail, { sprite: sweet0, at: [0, 0] }, stocking]
+  - show: [nail, { sprite: sweet0, at: [0, -4], move: [0, 1] }, stocking]
+    repeat: 4
+  - show: [nail, sweet0, stocking]
     ms: 300
-  - show: [nail, { sprite: sweet0, at: [0, 0] }, { sprite: sweet1, at: [0, -4] }, stocking]
-    ms: 80
-  - show: [nail, { sprite: sweet0, at: [0, 0] }, { sprite: sweet1, at: [0, -3] }, stocking]
-    ms: 80
-  - show: [nail, { sprite: sweet0, at: [0, 0] }, { sprite: sweet1, at: [0, -2] }, stocking]
-    ms: 80
-  - show: [nail, { sprite: sweet0, at: [0, 0] }, { sprite: sweet1, at: [0, -1] }, stocking]
-    ms: 80
-  - show: [nail, { sprite: sweet0, at: [0, 0] }, { sprite: sweet1, at: [0, 0] }, stocking]
+  - show: [nail, sweet0, { sprite: sweet1, at: [0, -4], move: [0, 1] }, stocking]
+    repeat: 4
+  - show: [nail, sweet0, sweet1, stocking]
     ms: 300
-  - show: [nail, { sprite: sweet0, at: [0, 0] }, { sprite: sweet1, at: [0, 0] }, { sprite: sweet2, at: [0, -4] }, stocking]
-    ms: 80
-  - show: [nail, { sprite: sweet0, at: [0, 0] }, { sprite: sweet1, at: [0, 0] }, { sprite: sweet2, at: [0, -3] }, stocking]
-    ms: 80
-  - show: [nail, { sprite: sweet0, at: [0, 0] }, { sprite: sweet1, at: [0, 0] }, { sprite: sweet2, at: [0, -2] }, stocking]
-    ms: 80
-  - show: [nail, { sprite: sweet0, at: [0, 0] }, { sprite: sweet1, at: [0, 0] }, { sprite: sweet2, at: [0, -1] }, stocking]
-    ms: 80
-  - show: [nail, { sprite: sweet0, at: [0, 0] }, { sprite: sweet1, at: [0, 0] }, { sprite: sweet2, at: [0, 0] }, stocking]
+  - show: [nail, sweet0, sweet1, { sprite: sweet2, at: [0, -4], move: [0, 1] }, stocking]
+    repeat: 4
+  - show: [nail, sweet0, sweet1, sweet2, stocking]
     ms: 300
-  - show: [nail, { sprite: sweet0, at: [0, 0] }, { sprite: sweet1, at: [0, 0] }, { sprite: sweet2, at: [0, 0] }, { sprite: sweet3, at: [0, -4] }, stocking]
-    ms: 80
-  - show: [nail, { sprite: sweet0, at: [0, 0] }, { sprite: sweet1, at: [0, 0] }, { sprite: sweet2, at: [0, 0] }, { sprite: sweet3, at: [0, -3] }, stocking]
-    ms: 80
-  - show: [nail, { sprite: sweet0, at: [0, 0] }, { sprite: sweet1, at: [0, 0] }, { sprite: sweet2, at: [0, 0] }, { sprite: sweet3, at: [0, -2] }, stocking]
-    ms: 80
-  - show: [nail, { sprite: sweet0, at: [0, 0] }, { sprite: sweet1, at: [0, 0] }, { sprite: sweet2, at: [0, 0] }, { sprite: sweet3, at: [0, -1] }, stocking]
-    ms: 80
-  - show: [nail, { sprite: sweet0, at: [0, 0] }, { sprite: sweet1, at: [0, 0] }, { sprite: sweet2, at: [0, 0] }, { sprite: sweet3, at: [0, 0] }, stocking]
+  - show: [nail, sweet0, sweet1, sweet2, { sprite: sweet3, at: [0, -4], move: [0, 1] }, stocking]
+    repeat: 4
+  - show: [nail, sweet0, sweet1, sweet2, sweet3, stocking]
     ms: 300
-  - show: [nail, { sprite: sweet0, at: [0, 0] }, { sprite: sweet1, at: [0, 0] }, { sprite: sweet2, at: [0, 0] }, { sprite: sweet3, at: [0, 0] }, { sprite: coal, at: [7, -1] }, stocking]
+  - show: [nail, sweet0, sweet1, sweet2, sweet3, { sprite: coal, at: [7, -1], move: [0, 1] }, stocking]
     ms: 110
-  - show: [nail, { sprite: sweet0, at: [0, 0] }, { sprite: sweet1, at: [0, 0] }, { sprite: sweet2, at: [0, 0] }, { sprite: sweet3, at: [0, 0] }, { sprite: coal, at: [7, 0] }, stocking]
-    ms: 110
-  - show: [nail, { sprite: sweet0, at: [0, 0] }, { sprite: sweet1, at: [0, 0] }, { sprite: sweet2, at: [0, 0] }, { sprite: sweet3, at: [0, 0] }, { sprite: coal, at: [7, 1] }, stocking]
-    ms: 110
-  - show: [nail, { sprite: sweet0, at: [0, 0] }, { sprite: sweet1, at: [0, 0] }, { sprite: sweet2, at: [0, 0] }, { sprite: sweet3, at: [0, 0] }, { sprite: coal, at: [7, 2] }, stocking]
-    ms: 110
-  - show: [nail, { sprite: sweet0, at: [0, 0] }, { sprite: sweet1, at: [0, 0] }, { sprite: sweet2, at: [0, 0] }, { sprite: sweet3, at: [0, 0] }, { sprite: coal, at: [7, 2] }, stocking, dust]
+    repeat: 4
+  - show: [nail, sweet0, sweet1, sweet2, sweet3, { sprite: coal, at: [7, 2] }, stocking, dust]
     ms: 250
-  - show: [nail, { sprite: sweet0, at: [0, 0] }, { sprite: sweet1, at: [0, 0] }, { sprite: sweet2, at: [0, 0] }, { sprite: sweet3, at: [0, 0] }, { sprite: coal, at: [7, 2] }, { sprite: stocking, at: [0, 0] }]
-    ms: 200
-  - show: [nail, { sprite: sweet0, at: [0, 0] }, { sprite: sweet1, at: [0, 0] }, { sprite: sweet2, at: [0, 0] }, { sprite: sweet3, at: [0, 0] }, { sprite: coal, at: [7, 2] }, { sprite: stocking, at: [0, 1] }]
-    ms: 200
-  - show: [nail, { sprite: sweet0, at: [0, 0] }, { sprite: sweet1, at: [0, 0] }, { sprite: sweet2, at: [0, 0] }, { sprite: sweet3, at: [0, 0] }, { sprite: coal, at: [7, 2] }, { sprite: stocking, at: [0, 0] }]
-    ms: 200
-  - show: [nail, { sprite: sweet0, at: [0, 0] }, { sprite: sweet1, at: [0, 0] }, { sprite: sweet2, at: [0, 0] }, { sprite: sweet3, at: [0, 0] }, { sprite: coal, at: [7, 2] }, { sprite: stocking, at: [0, 1] }]
-    ms: 200
-  - show: [nail, { sprite: sweet0, at: [0, 0] }, { sprite: sweet1, at: [0, 0] }, { sprite: sweet2, at: [0, 0] }, { sprite: sweet3, at: [0, 0] }, { sprite: coal, at: [7, 2] }, stocking]
+  - loop: 2
+    steps:
+      - show: [nail, sweet0, sweet1, sweet2, sweet3, { sprite: coal, at: [7, 2] }, { sprite: stocking, move: [0, 1] }]
+        ms: 200
+        repeat: 2
+  - show: [nail, sweet0, sweet1, sweet2, sweet3, { sprite: coal, at: [7, 2] }, stocking]
     ms: 1000

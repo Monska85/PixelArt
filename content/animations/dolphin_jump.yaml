@@ -2,6 +2,7 @@ format: pixelart/1
 name: Dolphin Jump
 version: 1
 canvas: { width: 16, height: 16 }
+frame_ms: 130
 
 palette:
   dolphin: "#6a8ab0"
@@ -20,6 +21,7 @@ palette:
 
 sprites:
   up:
+    at: [-6, 12]
     points:
       snout: [[7, 0], [8, 0]]
       back: [[6, 1], [5, 2], [5, 3], [3, 4], [2, 5], [1, 6]]
@@ -31,6 +33,7 @@ sprites:
       fin: [[4, 3], [0, 7], [0, 8]]
       flipper: [[7, 4]]
   flat:
+    at: [2, 2]
     points:
       fin: [[5, 0], [0, 3], [0, 4]]
       back: [[3, 1], [4, 1], [5, 1], [6, 1], [7, 1], [8, 1], [1, 2]]
@@ -42,6 +45,7 @@ sprites:
       snout: [[11, 3]]
       flipper: [[4, 4]]
   down:
+    at: [6, 3]
     points:
       fin: [[0, 0], [0, 1], [4, 2]]
       back: [[1, 1], [1, 2], [2, 2], [3, 2], [4, 3], [5, 3], [6, 4], [7, 5], [7, 6], [8, 6]]
@@ -52,24 +56,6 @@ sprites:
       glint: [[6, 7]]
       mouth: [[7, 7]]
       snout: [[8, 7], [7, 8], [8, 8]]
-  sea0:
-    points:
-      foam: [[1, 12], [7, 12], [13, 12]]
-      sea_l: [[2, 12], [5, 13], [8, 12], [11, 13], [14, 12]]
-      sea: [[2, 13], [8, 13], [14, 13]]
-  sea1:
-    points:
-      foam: [[0, 12], [6, 12], [12, 12]]
-      sea_l: [[1, 12], [5, 12], [7, 12], [11, 12], [13, 12]]
-  sea2:
-    points:
-      foam: [[5, 12], [11, 12]]
-      sea_l: [[4, 12], [10, 12]]
-  sea3:
-    points:
-      foam: [[4, 12], [10, 12]]
-      sea_l: [[0, 13], [3, 12], [5, 12], [6, 13], [9, 12], [11, 12], [12, 13], [15, 12]]
-      sea: [[3, 13], [9, 13], [15, 13]]
   splash_a:
     points:
       splash: [[1, 11], [3, 10], [2, 9], [4, 11]]
@@ -77,6 +63,7 @@ sprites:
     points:
       splash: [[11, 11], [13, 10], [12, 9], [14, 11], [10, 10]]
   fin:
+    at: [13, 0]
     points:
       fin: [[0, 11], [1, 10], [1, 11]]
   shared0:
@@ -87,88 +74,71 @@ sprites:
           [10, 14], [10, 15], [11, 14], [11, 15], [12, 14], [12, 15], [13, 14], [13, 15], [14, 14],
           [14, 15], [15, 14], [15, 15]
         ]
-  shared1:
+  waves:
     points:
-      sea_l: [[3, 13], [9, 13], [15, 13]]
-      sea: [[0, 13], [6, 13], [12, 13]]
-  shared2:
-    points:
-      sea_l: [[2, 13], [8, 13], [14, 13]]
-      sea: [[5, 13], [11, 13]]
-  shared3:
-    points:
-      sea_l: [[4, 13], [10, 13]]
-      sea: [[1, 13], [7, 13], [13, 13]]
-  shared4:
-    points:
-      sea_l: [[1, 13], [7, 13], [13, 13]]
-      sea: [[4, 13], [10, 13]]
-  shared5:
-    points:
-      sea_l: [[0, 12], [6, 12], [12, 12]]
+      foam: [[1, 12], [7, 12], [13, 12]]
+      sea_l: [
+          [0, 12], [2, 12], [6, 12], [8, 12], [12, 12], [14, 12], [18, 12], [3, 13], [4, 13], [5, 13], [9, 13],
+          [10, 13], [11, 13], [15, 13], [16, 13], [17, 13]
+        ]
+      sea: [[0, 13], [1, 13], [2, 13], [6, 13], [7, 13], [8, 13], [12, 13], [13, 13], [14, 13], [18, 13]]
+  sea0:
+    parts: [shared0, waves]
+  sea1:
+    parts:
+      - shared0
+      - { sprite: waves, at: [-1, 0] }
+  sea2:
+    parts:
+      - shared0
+      - { sprite: waves, at: [-2, 0] }
+  sea3:
+    parts:
+      - shared0
+      - { sprite: waves, at: [-3, 0] }
 
 timeline:
-  - show: [shared0, shared1, shared3, shared5, sea0]
+  - show: [sea0]
     ms: 600
-  - show: [{ sprite: up, at: [-6, 12] }, shared0, shared1, shared3, shared5, sea0]
-    ms: 130
-  - show: [{ sprite: up, at: [-4, 9] }, shared0, shared1, shared2, shared3, sea1, splash_a]
-    ms: 130
-  - show: [{ sprite: up, at: [-2, 6] }, shared0, shared1, shared2, shared4, shared5, sea2, splash_a]
-    ms: 130
-  - show: [{ sprite: up, at: [0, 3] }, shared0, shared2, shared4, sea3]
-    ms: 130
-  - show: [{ sprite: flat, at: [2, 2] }, shared0, shared1, shared3, shared5, sea0]
-    ms: 130
-  - show: [{ sprite: flat, at: [4, 2] }, shared0, shared1, shared2, shared3, sea1]
-    ms: 130
-  - show: [{ sprite: down, at: [6, 3] }, shared0, shared1, shared2, shared4, shared5, sea2]
-    ms: 130
-  - show: [{ sprite: down, at: [8, 6] }, shared0, shared2, shared4, sea3]
-    ms: 130
-  - show: [{ sprite: down, at: [10, 9] }, shared0, shared1, shared3, shared5, sea0, splash_b]
-    ms: 130
-  - show: [{ sprite: down, at: [12, 12] }, shared0, shared1, shared2, shared3, sea1, splash_b]
-    ms: 130
-  - show: [shared0, shared1, shared2, shared4, shared5, sea2, splash_b]
+  - show: [up, sea0]
+  - show: [{ sprite: up, at: [-4, 9] }, sea1, splash_a]
+  - show: [{ sprite: up, at: [-2, 6] }, sea2, splash_a]
+  - show: [{ sprite: up, at: [0, 3] }, sea3]
+  - show: [flat, sea0]
+  - show: [{ sprite: flat, at: [4, 2] }, sea1]
+  - show: [down, sea2]
+  - show: [{ sprite: down, at: [8, 6] }, sea3]
+  - show: [{ sprite: down, at: [10, 9] }, sea0, splash_b]
+  - show: [{ sprite: down, at: [12, 12] }, sea1, splash_b]
+  - show: [sea2, splash_b]
     ms: 150
-  - show: [{ sprite: fin, at: [13, 0] }, shared0, shared2, shared4, sea3]
+  - show: [fin, sea3]
     ms: 150
-  - show: [{ sprite: fin, at: [9, 0] }, shared0, shared1, shared3, shared5, sea0]
+  - show: [{ sprite: fin, at: [9, 0] }, sea0]
     ms: 150
-  - show: [{ sprite: fin, at: [5, 0] }, shared0, shared1, shared2, shared3, sea1]
+  - show: [{ sprite: fin, at: [5, 0] }, sea1]
     ms: 150
-  - show: [{ sprite: fin, at: [1, 0] }, shared0, shared1, shared2, shared4, shared5, sea2]
+  - show: [{ sprite: fin, at: [1, 0] }, sea2]
     ms: 150
-  - show: [{ sprite: fin, at: [-3, 0] }, shared0, shared2, shared4, sea3]
+  - show: [{ sprite: fin, at: [-3, 0] }, sea3]
     ms: 150
-  - show: [{ sprite: up, at: [-6, 12] }, shared0, shared1, shared3, shared5, sea0]
-    ms: 130
-  - show: [{ sprite: up, at: [-4, 9] }, shared0, shared1, shared2, shared3, sea1, splash_a]
-    ms: 130
-  - show: [{ sprite: up, at: [-2, 6] }, shared0, shared1, shared2, shared4, shared5, sea2, splash_a]
-    ms: 130
-  - show: [{ sprite: up, at: [0, 3] }, shared0, shared2, shared4, sea3]
-    ms: 130
-  - show: [{ sprite: flat, at: [2, 2] }, shared0, shared1, shared3, shared5, sea0]
-    ms: 130
-  - show: [{ sprite: flat, at: [4, 2] }, shared0, shared1, shared2, shared3, sea1]
-    ms: 130
-  - show: [{ sprite: down, at: [6, 3] }, shared0, shared1, shared2, shared4, shared5, sea2]
-    ms: 130
-  - show: [{ sprite: down, at: [8, 6] }, shared0, shared2, shared4, sea3]
-    ms: 130
-  - show: [{ sprite: down, at: [10, 9] }, shared0, shared1, shared3, shared5, sea0, splash_b]
-    ms: 130
-  - show: [{ sprite: down, at: [12, 12] }, shared0, shared1, shared2, shared3, sea1, splash_b]
-    ms: 130
-  - show: [shared0, shared1, shared2, shared4, shared5, sea2, splash_b]
+  - show: [up, sea0]
+  - show: [{ sprite: up, at: [-4, 9] }, sea1, splash_a]
+  - show: [{ sprite: up, at: [-2, 6] }, sea2, splash_a]
+  - show: [{ sprite: up, at: [0, 3] }, sea3]
+  - show: [flat, sea0]
+  - show: [{ sprite: flat, at: [4, 2] }, sea1]
+  - show: [down, sea2]
+  - show: [{ sprite: down, at: [8, 6] }, sea3]
+  - show: [{ sprite: down, at: [10, 9] }, sea0, splash_b]
+  - show: [{ sprite: down, at: [12, 12] }, sea1, splash_b]
+  - show: [sea2, splash_b]
     ms: 150
-  - show: [shared0, shared2, shared4, sea3]
+  - show: [sea3]
     ms: 200
-  - show: [shared0, shared1, shared3, shared5, sea0]
+  - show: [sea0]
     ms: 200
-  - show: [shared0, shared1, shared2, shared3, sea1]
+  - show: [sea1]
     ms: 200
-  - show: [shared0, shared1, shared2, shared4, shared5, sea2]
+  - show: [sea2]
     ms: 200

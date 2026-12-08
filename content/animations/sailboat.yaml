@@ -56,33 +56,33 @@ sprites:
 timeline:
   - show: [sun, { sprite: sea, at: [0, 12], wrap: true }, { sprite: boat, at: [0, 0] }]
   - show: [sun, { sprite: sea, at: [-1, 12], wrap: true }, { sprite: boat, at: [0, 0] }]
-  - show: [sun, { sprite: sea, at: [-1, 12], wrap: true }, { sprite: boat, at: [0, 0] }]
+    repeat: 2
   - show: [sun, { sprite: sea, at: [-2, 12], wrap: true }, { sprite: boat, at: [0, 0] }]
   - show: [sun, { sprite: sea, at: [-2, 12], wrap: true }, { sprite: boat, at: [0, 1] }]
   - show: [sun, { sprite: sea, at: [-3, 12], wrap: true }, { sprite: boat, at: [0, 1] }]
-  - show: [sun, { sprite: sea, at: [-3, 12], wrap: true }, { sprite: boat, at: [0, 1] }]
+    repeat: 2
   - show: [sun, { sprite: sea, at: [-4, 12], wrap: true }, { sprite: boat, at: [0, 1] }]
   - show: [sun, { sprite: sea, at: [-4, 12], wrap: true }, { sprite: boat, at: [0, 0] }]
   - show: [sun, { sprite: sea, at: [-5, 12], wrap: true }, { sprite: boat, at: [0, 0] }]
-  - show: [sun, { sprite: sea, at: [-5, 12], wrap: true }, { sprite: boat, at: [0, 0] }]
+    repeat: 2
   - show: [sun, { sprite: sea, at: [-6, 12], wrap: true }, { sprite: boat, at: [0, 0] }]
   - show: [sun, { sprite: sea, at: [-6, 12], wrap: true }, { sprite: boat, at: [0, 1] }]
   - show: [sun, { sprite: sea, at: [-7, 12], wrap: true }, { sprite: boat, at: [0, 1] }]
-  - show: [sun, { sprite: sea, at: [-7, 12], wrap: true }, { sprite: boat, at: [0, 1] }]
+    repeat: 2
   - show: [sun, { sprite: sea, at: [-8, 12], wrap: true }, { sprite: boat, at: [0, 1] }]
   - show: [sun, { sprite: sea, at: [-8, 12], wrap: true }, { sprite: boat, at: [0, 0] }]
   - show: [sun, { sprite: sea, at: [-9, 12], wrap: true }, { sprite: boat, at: [0, 0] }]
-  - show: [sun, { sprite: sea, at: [-9, 12], wrap: true }, { sprite: boat, at: [0, 0] }]
+    repeat: 2
   - show: [sun, { sprite: sea, at: [-10, 12], wrap: true }, { sprite: boat, at: [0, 0] }]
   - show: [sun, { sprite: sea, at: [-10, 12], wrap: true }, { sprite: boat, at: [0, 1] }]
   - show: [sun, { sprite: sea, at: [-11, 12], wrap: true }, { sprite: boat, at: [0, 1] }]
-  - show: [sun, { sprite: sea, at: [-11, 12], wrap: true }, { sprite: boat, at: [0, 1] }]
+    repeat: 2
   - show: [sun, { sprite: sea, at: [-12, 12], wrap: true }, { sprite: boat, at: [0, 1] }]
   - show: [sun, { sprite: sea, at: [-12, 12], wrap: true }, { sprite: boat, at: [0, 0] }]
   - show: [sun, { sprite: sea, at: [-13, 12], wrap: true }, { sprite: boat, at: [0, 0] }]
-  - show: [sun, { sprite: sea, at: [-13, 12], wrap: true }, { sprite: boat, at: [0, 0] }]
+    repeat: 2
   - show: [sun, { sprite: sea, at: [-14, 12], wrap: true }, { sprite: boat, at: [0, 0] }]
   - show: [sun, { sprite: sea, at: [-14, 12], wrap: true }, { sprite: boat, at: [0, 1] }]
   - show: [sun, { sprite: sea, at: [-15, 12], wrap: true }, { sprite: boat, at: [0, 1] }]
-  - show: [sun, { sprite: sea, at: [-15, 12], wrap: true }, { sprite: boat, at: [0, 1] }]
+    repeat: 2
   - show: [sun, { sprite: sea, at: [-16, 12], wrap: true }, { sprite: boat, at: [0, 1] }]

@@ -2,6 +2,7 @@ format: pixelart/1
 name: Steam Train
 version: 1
 canvas: { width: 16, height: 16 }
+frame_ms: 120
 
 palette:
   cab: "#ff3a2a"
@@ -126,35 +127,13 @@ sprites:
 timeline:
   - loop: 3
     steps:
-      - show: [smoke0, { sprite: loco, at: [0, -1] }, catcher, shared0, shared2, wheels0, track0, rail]
-        ms: 120
-      - show: [smoke1, { sprite: loco, at: [0, 0] }, catcher, shared0, shared1, shared3, wheels1, track1, rail]
-        ms: 120
-      - show: [smoke2, { sprite: loco, at: [0, 0] }, catcher, shared0, shared1, shared2, wheels2, track2, rail]
-        ms: 120
-      - show: [smoke3, { sprite: loco, at: [0, 0] }, catcher, shared0, shared1, shared3, wheels3, track3, rail]
-        ms: 120
-      - show: [smoke4, { sprite: loco, at: [0, -1] }, catcher, shared0, shared2, wheels0, track0, rail]
-        ms: 120
-      - show: [smoke5, { sprite: loco, at: [0, 0] }, catcher, shared0, shared1, shared3, wheels1, track1, rail]
-        ms: 120
-      - show: [smoke6, { sprite: loco, at: [0, 0] }, catcher, shared0, shared1, shared2, wheels2, track2, rail]
-        ms: 120
-      - show: [smoke7, { sprite: loco, at: [0, 0] }, catcher, shared0, shared1, shared3, wheels3, track3, rail]
-        ms: 120
-      - show: [smoke0, { sprite: loco, at: [0, -1] }, catcher, shared0, shared2, wheels0, track0, rail]
-        ms: 120
-      - show: [smoke1, { sprite: loco, at: [0, 0] }, catcher, shared0, shared1, shared3, wheels1, track1, rail]
-        ms: 120
-      - show: [smoke2, { sprite: loco, at: [0, 0] }, catcher, shared0, shared1, shared2, wheels2, track2, rail]
-        ms: 120
-      - show: [smoke3, { sprite: loco, at: [0, 0] }, catcher, shared0, shared1, shared3, wheels3, track3, rail]
-        ms: 120
-      - show: [smoke4, { sprite: loco, at: [0, -1] }, catcher, shared0, shared2, wheels0, track0, rail]
-        ms: 120
-      - show: [smoke5, { sprite: loco, at: [0, 0] }, catcher, shared0, shared1, shared3, wheels1, track1, rail]
-        ms: 120
-      - show: [smoke6, { sprite: loco, at: [0, 0] }, catcher, shared0, shared1, shared2, wheels2, track2, rail]
-        ms: 120
-      - show: [smoke7, { sprite: loco, at: [0, 0] }, catcher, shared0, shared1, shared3, wheels3, track3, rail]
-        ms: 120
+      - loop: 2
+        steps:
+          - show: [smoke0, { sprite: loco, at: [0, -1] }, catcher, shared0, shared2, wheels0, track0, rail]
+          - show: [smoke1, loco, catcher, shared0, shared1, shared3, wheels1, track1, rail]
+          - show: [smoke2, loco, catcher, shared0, shared1, shared2, wheels2, track2, rail]
+          - show: [smoke3, loco, catcher, shared0, shared1, shared3, wheels3, track3, rail]
+          - show: [smoke4, { sprite: loco, at: [0, -1] }, catcher, shared0, shared2, wheels0, track0, rail]
+          - show: [smoke5, loco, catcher, shared0, shared1, shared3, wheels1, track1, rail]
+          - show: [smoke6, loco, catcher, shared0, shared1, shared2, wheels2, track2, rail]
+          - show: [smoke7, loco, catcher, shared0, shared1, shared3, wheels3, track3, rail]

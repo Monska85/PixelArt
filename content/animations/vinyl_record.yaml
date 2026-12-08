@@ -2,6 +2,7 @@ format: pixelart/1
 name: Vinyl Record
 version: 1
 canvas: { width: 16, height: 16 }
+frame_ms: 110
 
 palette:
   wood: "#8a5a2a"
@@ -133,37 +134,13 @@ sprites:
       platter: [[10, 4]]
 
 timeline:
-  - loop: 3
+  - loop: 6
     steps:
       - show: [shared0, shared1, shared2, shared3, shared4, shared5, shared6, shared8, deck0, arm]
-        ms: 110
       - show: [shared0, shared1, shared2, shared3, shared4, shared5, shared7, shared8, deck1, arm]
-        ms: 110
       - show: [shared0, shared1, shared2, shared3, shared4, shared6, shared7, shared8, deck2, arm]
-        ms: 110
       - show: [shared0, shared1, shared2, shared3, shared5, shared6, shared7, shared8, deck3, arm]
-        ms: 110
       - show: [shared0, shared2, shared3, shared4, shared5, shared6, shared7, shared8, deck4, arm]
-        ms: 110
       - show: [shared0, shared1, shared3, shared4, shared5, shared6, shared7, shared8, deck5, arm]
-        ms: 110
       - show: [shared0, shared1, shared2, shared4, shared5, shared6, shared7, shared8, deck6, arm]
-        ms: 110
       - show: [shared0, shared1, shared2, shared3, shared4, shared5, shared6, shared7, deck7, arm]
-        ms: 110
-      - show: [shared0, shared1, shared2, shared3, shared4, shared5, shared6, shared8, deck0, arm]
-        ms: 110
-      - show: [shared0, shared1, shared2, shared3, shared4, shared5, shared7, shared8, deck1, arm]
-        ms: 110
-      - show: [shared0, shared1, shared2, shared3, shared4, shared6, shared7, shared8, deck2, arm]
-        ms: 110
-      - show: [shared0, shared1, shared2, shared3, shared5, shared6, shared7, shared8, deck3, arm]
-        ms: 110
-      - show: [shared0, shared2, shared3, shared4, shared5, shared6, shared7, shared8, deck4, arm]
-        ms: 110
-      - show: [shared0, shared1, shared3, shared4, shared5, shared6, shared7, shared8, deck5, arm]
-        ms: 110
-      - show: [shared0, shared1, shared2, shared4, shared5, shared6, shared7, shared8, deck6, arm]
-        ms: 110
-      - show: [shared0, shared1, shared2, shared3, shared4, shared5, shared6, shared7, deck7, arm]
-        ms: 110
