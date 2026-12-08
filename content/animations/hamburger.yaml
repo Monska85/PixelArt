@@ -2,6 +2,7 @@ format: pixelart/1
 name: Hamburger
 version: 1
 canvas: { width: 16, height: 16 }
+frame_ms: 60
 
 palette:
   bun: "#e0902a"
@@ -64,90 +65,52 @@ sprites:
 timeline:
   - show: []
     ms: 400
-  - show: [{ sprite: bun_bottom, at: [0, -8] }]
-    ms: 60
-  - show: [{ sprite: bun_bottom, at: [0, -5] }]
-    ms: 60
-  - show: [{ sprite: bun_bottom, at: [0, -3] }]
-    ms: 60
-  - show: [{ sprite: bun_bottom, at: [0, -1] }]
-    ms: 60
+  - show: [{ sprite: bun_bottom, at: [0, -8], move: [0, 3] }]
+    repeat: 2
+  - show: [{ sprite: bun_bottom, at: [0, -3], move: [0, 2] }]
+    repeat: 2
   - show: [bun_bottom]
     ms: 200
-  - show: [bun_bottom, { sprite: patty, at: [0, -8] }]
-    ms: 60
-  - show: [bun_bottom, { sprite: patty, at: [0, -5] }]
-    ms: 60
-  - show: [bun_bottom, { sprite: patty, at: [0, -3] }]
-    ms: 60
-  - show: [bun_bottom, { sprite: patty, at: [0, -1] }]
-    ms: 60
+  - show: [bun_bottom, { sprite: patty, at: [0, -8], move: [0, 3] }]
+    repeat: 2
+  - show: [bun_bottom, { sprite: patty, at: [0, -3], move: [0, 2] }]
+    repeat: 2
   - show: [bun_bottom, patty]
     ms: 200
-  - show: [bun_bottom, patty, { sprite: cheese, at: [0, -8] }]
-    ms: 60
-  - show: [bun_bottom, patty, { sprite: cheese, at: [0, -5] }]
-    ms: 60
-  - show: [bun_bottom, patty, { sprite: cheese, at: [0, -3] }]
-    ms: 60
-  - show: [bun_bottom, patty, { sprite: cheese, at: [0, -1] }]
-    ms: 60
+  - show: [bun_bottom, patty, { sprite: cheese, at: [0, -8], move: [0, 3] }]
+    repeat: 2
+  - show: [bun_bottom, patty, { sprite: cheese, at: [0, -3], move: [0, 2] }]
+    repeat: 2
   - show: [bun_bottom, patty, cheese]
     ms: 200
-  - show: [bun_bottom, patty, cheese, { sprite: tomato, at: [0, -8] }]
-    ms: 60
-  - show: [bun_bottom, patty, cheese, { sprite: tomato, at: [0, -5] }]
-    ms: 60
-  - show: [bun_bottom, patty, cheese, { sprite: tomato, at: [0, -3] }]
-    ms: 60
-  - show: [bun_bottom, patty, cheese, { sprite: tomato, at: [0, -1] }]
-    ms: 60
+  - show: [bun_bottom, patty, cheese, { sprite: tomato, at: [0, -8], move: [0, 3] }]
+    repeat: 2
+  - show: [bun_bottom, patty, cheese, { sprite: tomato, at: [0, -3], move: [0, 2] }]
+    repeat: 2
   - show: [bun_bottom, patty, cheese, tomato]
     ms: 200
-  - show: [bun_bottom, patty, cheese, tomato, { sprite: lettuce, at: [0, -8] }]
-    ms: 60
-  - show: [bun_bottom, patty, cheese, tomato, { sprite: lettuce, at: [0, -5] }]
-    ms: 60
-  - show: [bun_bottom, patty, cheese, tomato, { sprite: lettuce, at: [0, -3] }]
-    ms: 60
-  - show: [bun_bottom, patty, cheese, tomato, { sprite: lettuce, at: [0, -1] }]
-    ms: 60
+  - show: [bun_bottom, patty, cheese, tomato, { sprite: lettuce, at: [0, -8], move: [0, 3] }]
+    repeat: 2
+  - show: [bun_bottom, patty, cheese, tomato, { sprite: lettuce, at: [0, -3], move: [0, 2] }]
+    repeat: 2
   - show: [bun_bottom, patty, cheese, tomato, lettuce]
     ms: 200
-  - show: [bun_bottom, patty, cheese, tomato, lettuce, { sprite: bun_top, at: [0, -8] }]
-    ms: 60
-  - show: [bun_bottom, patty, cheese, tomato, lettuce, { sprite: bun_top, at: [0, -5] }]
-    ms: 60
-  - show: [bun_bottom, patty, cheese, tomato, lettuce, { sprite: bun_top, at: [0, -3] }]
-    ms: 60
-  - show: [bun_bottom, patty, cheese, tomato, lettuce, { sprite: bun_top, at: [0, -1] }]
-    ms: 60
+  - show: [bun_bottom, patty, cheese, tomato, lettuce, { sprite: bun_top, at: [0, -8], move: [0, 3] }]
+    repeat: 2
+  - show: [bun_bottom, patty, cheese, tomato, lettuce, { sprite: bun_top, at: [0, -3], move: [0, 2] }]
+    repeat: 2
   - show: [bun_bottom, patty, cheese, tomato, lettuce, bun_top]
     ms: 200
-  - show: [{ sprite: tomato, at: [0, 1] }, { sprite: lettuce, at: [0, 1] }, { sprite: bun_top, at: [0, 1] }, bun_bottom, patty, cheese]
-    ms: 120
-  - show: [bun_bottom, patty, cheese, tomato, lettuce, bun_top]
-    ms: 160
-  - show: [{ sprite: tomato, at: [0, 1] }, { sprite: lettuce, at: [0, 1] }, { sprite: bun_top, at: [0, 1] }, bun_bottom, patty, cheese]
-    ms: 120
-  - show: [bun_bottom, patty, cheese, tomato, lettuce, bun_top]
-    ms: 160
-  - show: [{ sprite: tomato, at: [0, 1] }, { sprite: lettuce, at: [0, 1] }, { sprite: bun_top, at: [0, 1] }, bun_bottom, patty, cheese]
-    ms: 120
-  - show: [bun_bottom, patty, cheese, tomato, lettuce, bun_top]
-    ms: 160
-  - show: [bun_bottom, patty, cheese, tomato, lettuce, bun_top]
-    ms: 250
-  - show: [bun_bottom, patty, cheese, tomato, lettuce, bun_top]
-    ms: 250
-    recolor: { sesame: spark }
-  - show: [bun_bottom, patty, cheese, tomato, lettuce, bun_top]
-    ms: 250
-  - show: [bun_bottom, patty, cheese, tomato, lettuce, bun_top]
-    ms: 250
-    recolor: { sesame: spark }
-  - show: [bun_bottom, patty, cheese, tomato, lettuce, bun_top]
-    ms: 250
-  - show: [bun_bottom, patty, cheese, tomato, lettuce, bun_top]
-    ms: 250
-    recolor: { sesame: spark }
+  - loop: 3
+    steps:
+      - show: [{ sprite: tomato, at: [0, 1] }, { sprite: lettuce, at: [0, 1] }, { sprite: bun_top, at: [0, 1] }, bun_bottom, patty, cheese]
+        ms: 120
+      - show: [bun_bottom, patty, cheese, tomato, lettuce, bun_top]
+        ms: 160
+  - loop: 3
+    steps:
+      - show: [bun_bottom, patty, cheese, tomato, lettuce, bun_top]
+        ms: 250
+      - show: [bun_bottom, patty, cheese, tomato, lettuce, bun_top]
+        ms: 250
+        recolor: { sesame: spark }

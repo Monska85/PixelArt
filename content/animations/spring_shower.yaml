@@ -63,43 +63,23 @@ sprites:
       leaf: [[2, 4], [12, 5], [9, 6]]
 
 timeline:
-  - show: [{ sprite: drops, at: [0, 0], wrap: true }, ground, tulips_a, cloud]
-  - show: [{ sprite: drops, at: [0, 1], wrap: true }, ground, tulips_a, cloud]
-  - show: [{ sprite: drops, at: [0, 2], wrap: true }, ground, tulips_a, cloud]
-  - show: [{ sprite: drops, at: [0, 3], wrap: true }, ground, tulips_a, cloud]
-  - show: [{ sprite: drops, at: [0, 4], wrap: true }, ground, tulips_b, cloud]
-  - show: [{ sprite: drops, at: [0, 5], wrap: true }, ground, tulips_b, cloud]
-  - show: [{ sprite: drops, at: [0, 6], wrap: true }, ground, tulips_b, cloud]
-  - show: [{ sprite: drops, at: [0, 7], wrap: true }, ground, tulips_b, cloud]
-  - show: [{ sprite: drops, at: [0, 8], wrap: true }, ground, tulips_a, cloud]
-  - show: [{ sprite: drops, at: [0, 9], wrap: true }, ground, tulips_a, cloud]
-  - show: [{ sprite: drops, at: [0, 10], wrap: true }, ground, tulips_a, cloud]
-  - show: [{ sprite: drops, at: [0, 11], wrap: true }, ground, tulips_a, cloud]
-  - show: [{ sprite: drops, at: [0, 12], wrap: true }, ground, tulips_b, cloud]
-  - show: [{ sprite: drops, at: [0, 13], wrap: true }, ground, tulips_b, cloud]
-  - show: [{ sprite: drops, at: [0, 14], wrap: true }, ground, tulips_b, cloud]
-  - show: [{ sprite: drops, at: [0, 15], wrap: true }, ground, tulips_b, cloud]
-  - show: [{ sprite: drops, at: [0, 16], wrap: true }, ground, tulips_a, cloud]
-  - show: [{ sprite: drops, at: [0, 17], wrap: true }, ground, tulips_a, cloud]
-  - show: [{ sprite: drops, at: [0, 18], wrap: true }, ground, tulips_a, cloud]
-  - show: [{ sprite: drops, at: [0, 19], wrap: true }, ground, tulips_a, cloud]
-  - show: [{ sprite: drops, at: [0, 20], wrap: true }, ground, tulips_b, cloud]
-  - show: [{ sprite: drops, at: [0, 21], wrap: true }, ground, tulips_b, cloud]
-  - show: [{ sprite: drops, at: [0, 22], wrap: true }, ground, tulips_b, cloud]
-  - show: [{ sprite: drops, at: [0, 23], wrap: true }, ground, tulips_b, cloud]
-  - show: [{ sprite: drops, at: [0, 24], wrap: true }, ground, tulips_a, cloud]
-  - show: [{ sprite: drops, at: [0, 25], wrap: true }, ground, tulips_a, cloud]
-  - show: [{ sprite: drops, at: [0, 26], wrap: true }, ground, tulips_a, cloud]
-  - show: [{ sprite: drops, at: [0, 27], wrap: true }, ground, tulips_a, cloud]
-  - show: [{ sprite: drops, at: [0, 28], wrap: true }, ground, tulips_b, cloud]
-  - show: [{ sprite: drops, at: [0, 29], wrap: true }, ground, tulips_b, cloud]
-  - show: [{ sprite: drops, at: [0, 30], wrap: true }, ground, tulips_b, cloud]
-  - show: [{ sprite: drops, at: [0, 31], wrap: true }, ground, tulips_b, cloud]
-  - show: [{ sprite: drops, at: [0, 32], wrap: true }, ground, tulips_a, cloud]
-  - show: [{ sprite: drops, at: [0, 33], wrap: true }, ground, tulips_a, cloud]
-  - show: [{ sprite: drops, at: [0, 34], wrap: true }, ground, tulips_a, cloud]
-  - show: [{ sprite: drops, at: [0, 35], wrap: true }, ground, tulips_a, cloud]
-  - show: [{ sprite: drops, at: [0, 36], wrap: true }, ground, tulips_b, cloud]
-  - show: [{ sprite: drops, at: [0, 37], wrap: true }, ground, tulips_b, cloud]
-  - show: [{ sprite: drops, at: [0, 38], wrap: true }, ground, tulips_b, cloud]
-  - show: [{ sprite: drops, at: [0, 39], wrap: true }, ground, tulips_b, cloud]
+  - show: [{ sprite: drops, move: [0, 1], wrap: true }, ground, tulips_a, cloud]
+    repeat: 4
+  - show: [{ sprite: drops, at: [0, 4], move: [0, 1], wrap: true }, ground, tulips_b, cloud]
+    repeat: 4
+  - show: [{ sprite: drops, at: [0, 8], move: [0, 1], wrap: true }, ground, tulips_a, cloud]
+    repeat: 4
+  - show: [{ sprite: drops, at: [0, 12], move: [0, 1], wrap: true }, ground, tulips_b, cloud]
+    repeat: 4
+  - show: [{ sprite: drops, at: [0, 16], move: [0, 1], wrap: true }, ground, tulips_a, cloud]
+    repeat: 4
+  - show: [{ sprite: drops, at: [0, 20], move: [0, 1], wrap: true }, ground, tulips_b, cloud]
+    repeat: 4
+  - show: [{ sprite: drops, at: [0, 24], move: [0, 1], wrap: true }, ground, tulips_a, cloud]
+    repeat: 4
+  - show: [{ sprite: drops, at: [0, 28], move: [0, 1], wrap: true }, ground, tulips_b, cloud]
+    repeat: 4
+  - show: [{ sprite: drops, at: [0, 32], move: [0, 1], wrap: true }, ground, tulips_a, cloud]
+    repeat: 4
+  - show: [{ sprite: drops, at: [0, 36], move: [0, 1], wrap: true }, ground, tulips_b, cloud]
+    repeat: 4

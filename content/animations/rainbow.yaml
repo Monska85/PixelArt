@@ -2,7 +2,7 @@ format: pixelart/1
 name: Rainbow After the Rain
 version: 1
 canvas: { width: 16, height: 16 }
-frame_ms: 300
+frame_ms: 120
 
 palette:
   cloud: "#f2f4f8"
@@ -40,43 +40,9 @@ sprites:
           [0, 0], [1, 0], [14, 0], [15, 0], [0, 1], [1, 1], [2, 1], [3, 1], [12, 1], [13, 1], [14, 1],
           [15, 1], [0, 2], [1, 2], [2, 2], [3, 2], [4, 2], [11, 2], [12, 2], [13, 2], [14, 2], [15, 2]
         ]
-  band_red:
-    points:
-      red: [
-          [5, 8], [6, 8], [7, 8], [8, 8], [9, 8], [10, 8], [3, 9], [4, 9], [11, 9], [3, 10], [13, 11],
-          [14, 11], [1, 12], [14, 12], [0, 13], [15, 13], [0, 14], [15, 14], [0, 15], [15, 15]
-        ]
-  band_orange:
-    points:
-      orange: [
-          [5, 9], [6, 9], [7, 9], [8, 9], [9, 9], [10, 9], [4, 10], [5, 10], [10, 10], [11, 10], [3, 11],
-          [12, 11], [2, 12], [13, 12], [1, 13], [2, 13], [13, 13], [14, 13], [1, 14], [14, 14], [1, 15],
-          [14, 15]
-        ]
-  band_yellow:
-    points:
-      yellow: [
-          [6, 10], [7, 10], [8, 10], [9, 10], [4, 11], [5, 11], [10, 11], [11, 11], [3, 12], [12, 12],
-          [3, 13], [12, 13], [2, 14], [13, 14], [2, 15], [13, 15]
-        ]
-  band_green:
-    points:
-      green: [
-          [6, 11], [7, 11], [8, 11], [9, 11], [4, 12], [5, 12], [10, 12], [11, 12], [4, 13], [11, 13],
-          [3, 14], [12, 14], [3, 15], [12, 15]
-        ]
-  band_blue:
-    points:
-      blue: [[6, 12], [7, 12], [8, 12], [9, 12], [5, 13], [10, 13], [4, 14], [11, 14], [4, 15], [11, 15]]
-  band_purple:
-    points:
-      purple: [[6, 13], [7, 13], [8, 13], [9, 13], [5, 14], [6, 14], [9, 14], [10, 14], [5, 15], [10, 15]]
   rain0:
     points:
       drop: [[3, 6], [9, 9], [6, 12], [12, 8], [4, 11], [11, 13], [8, 7], [10, 10], [5, 14]]
-  rain1:
-    points:
-      drop: [[3, 7], [9, 10], [6, 13], [12, 9], [4, 12], [11, 14], [8, 8], [10, 11], [5, 15]]
   rain2:
     points:
       drop: [[3, 8], [9, 11], [6, 14], [12, 10], [4, 13], [11, 15], [8, 9], [10, 12], [5, 6]]
@@ -101,245 +67,123 @@ sprites:
   rain9:
     points:
       drop: [[3, 15], [9, 8], [6, 11], [12, 7], [4, 10], [11, 12], [8, 6], [10, 9], [5, 13]]
-  sweep1:
-    points:
-      red: [[0, 14], [0, 15]]
-      orange: [[1, 14], [1, 15]]
-      yellow: [[2, 15]]
-      green: [[3, 15]]
-      blue: [[4, 15]]
-      purple: [[5, 15]]
-  sweep2:
-    points:
-      red: [[1, 12], [0, 13], [0, 14], [0, 15]]
-      orange: [[1, 13], [2, 13], [1, 14], [1, 15]]
-      yellow: [[3, 13], [2, 14], [2, 15]]
-      green: [[3, 14], [3, 15]]
-      blue: [[4, 14], [4, 15]]
-      purple: [[5, 15]]
-  sweep3:
-    points:
-      red: [[1, 12], [0, 13], [0, 14], [0, 15]]
-      orange: [[3, 11], [2, 12], [1, 13], [2, 13], [1, 14], [1, 15]]
-      yellow: [[3, 12], [3, 13], [2, 14], [2, 15]]
-      green: [[4, 12], [4, 13], [3, 14], [3, 15]]
-      blue: [[5, 13], [4, 14], [4, 15]]
-      purple: [[5, 14], [6, 14], [5, 15]]
-  sweep4:
-    points:
-      red: [[3, 9], [3, 10], [1, 12], [0, 13], [0, 14], [0, 15]]
-      orange: [[4, 10], [3, 11], [2, 12], [1, 13], [2, 13], [1, 14], [1, 15]]
-      yellow: [[4, 11], [3, 12], [3, 13], [2, 14], [2, 15]]
-      green: [[4, 12], [5, 12], [4, 13], [3, 14], [3, 15]]
-      blue: [[5, 13], [4, 14], [4, 15]]
-      purple: [[6, 13], [5, 14], [6, 14], [5, 15]]
-  sweep5:
-    points:
-      red: [[5, 8], [3, 9], [4, 9], [3, 10], [1, 12], [0, 13], [0, 14], [0, 15]]
-      orange: [[5, 9], [4, 10], [5, 10], [3, 11], [2, 12], [1, 13], [2, 13], [1, 14], [1, 15]]
-      yellow: [[6, 10], [4, 11], [5, 11], [3, 12], [3, 13], [2, 14], [2, 15]]
-      green: [[6, 11], [4, 12], [5, 12], [4, 13], [3, 14], [3, 15]]
-      blue: [[6, 12], [5, 13], [4, 14], [4, 15]]
-      purple: [[6, 13], [5, 14], [6, 14], [5, 15]]
-  sweep6:
-    points:
-      red: [[5, 8], [6, 8], [7, 8], [3, 9], [4, 9], [3, 10], [1, 12], [0, 13], [0, 14], [0, 15]]
-      orange: [[5, 9], [6, 9], [7, 9], [4, 10], [5, 10], [3, 11], [2, 12], [1, 13], [2, 13], [1, 14], [1, 15]]
-      yellow: [[6, 10], [7, 10], [4, 11], [5, 11], [3, 12], [3, 13], [2, 14], [2, 15]]
-      green: [[6, 11], [7, 11], [4, 12], [5, 12], [4, 13], [3, 14], [3, 15]]
-      blue: [[6, 12], [7, 12], [5, 13], [4, 14], [4, 15]]
-      purple: [[6, 13], [7, 13], [5, 14], [6, 14], [5, 15]]
-  sweep7:
-    points:
-      red: [
-          [5, 8], [6, 8], [7, 8], [8, 8], [9, 8], [3, 9], [4, 9], [3, 10], [1, 12], [0, 13], [0, 14],
-          [0, 15]
-        ]
-      orange: [
-          [5, 9], [6, 9], [7, 9], [8, 9], [9, 9], [4, 10], [5, 10], [3, 11], [2, 12], [1, 13], [2, 13],
-          [1, 14], [1, 15]
-        ]
-      yellow: [[6, 10], [7, 10], [8, 10], [4, 11], [5, 11], [3, 12], [3, 13], [2, 14], [2, 15]]
-      green: [[6, 11], [7, 11], [8, 11], [4, 12], [5, 12], [4, 13], [3, 14], [3, 15]]
-      blue: [[6, 12], [7, 12], [8, 12], [5, 13], [4, 14], [4, 15]]
-      purple: [[6, 13], [7, 13], [8, 13], [5, 14], [6, 14], [5, 15]]
-  sweep8:
-    points:
-      red: [
-          [5, 8], [6, 8], [7, 8], [8, 8], [9, 8], [10, 8], [3, 9], [4, 9], [11, 9], [3, 10], [1, 12],
-          [0, 13], [0, 14], [0, 15]
-        ]
-      orange: [
-          [5, 9], [6, 9], [7, 9], [8, 9], [9, 9], [10, 9], [4, 10], [5, 10], [10, 10], [3, 11], [2, 12],
-          [1, 13], [2, 13], [1, 14], [1, 15]
-        ]
-      yellow: [
-          [6, 10], [7, 10], [8, 10], [9, 10], [4, 11], [5, 11], [10, 11], [3, 12], [3, 13], [2, 14],
-          [2, 15]
-        ]
-      green: [[6, 11], [7, 11], [8, 11], [9, 11], [4, 12], [5, 12], [4, 13], [3, 14], [3, 15]]
-      blue: [[6, 12], [7, 12], [8, 12], [9, 12], [5, 13], [4, 14], [4, 15]]
-      purple: [[6, 13], [7, 13], [8, 13], [5, 14], [6, 14], [5, 15]]
-  sweep9:
-    points:
-      red: [
-          [5, 8], [6, 8], [7, 8], [8, 8], [9, 8], [10, 8], [3, 9], [4, 9], [11, 9], [3, 10], [1, 12],
-          [0, 13], [0, 14], [0, 15]
-        ]
-      orange: [
-          [5, 9], [6, 9], [7, 9], [8, 9], [9, 9], [10, 9], [4, 10], [5, 10], [10, 10], [11, 10], [3, 11],
-          [12, 11], [2, 12], [1, 13], [2, 13], [1, 14], [1, 15]
-        ]
-      yellow: [
-          [6, 10], [7, 10], [8, 10], [9, 10], [4, 11], [5, 11], [10, 11], [11, 11], [3, 12], [3, 13],
-          [2, 14], [2, 15]
-        ]
-      green: [
-          [6, 11], [7, 11], [8, 11], [9, 11], [4, 12], [5, 12], [10, 12], [11, 12], [4, 13], [3, 14],
-          [3, 15]
-        ]
-      blue: [[6, 12], [7, 12], [8, 12], [9, 12], [5, 13], [10, 13], [4, 14], [4, 15]]
-      purple: [[6, 13], [7, 13], [8, 13], [9, 13], [5, 14], [6, 14], [9, 14], [5, 15]]
-  sweep10:
-    points:
-      red: [
-          [5, 8], [6, 8], [7, 8], [8, 8], [9, 8], [10, 8], [3, 9], [4, 9], [11, 9], [3, 10], [13, 11],
-          [14, 11], [1, 12], [0, 13], [0, 14], [0, 15]
-        ]
-      orange: [
-          [5, 9], [6, 9], [7, 9], [8, 9], [9, 9], [10, 9], [4, 10], [5, 10], [10, 10], [11, 10], [3, 11],
-          [12, 11], [2, 12], [13, 12], [1, 13], [2, 13], [1, 14], [1, 15]
-        ]
-      yellow: [
-          [6, 10], [7, 10], [8, 10], [9, 10], [4, 11], [5, 11], [10, 11], [11, 11], [3, 12], [12, 12],
-          [3, 13], [2, 14], [2, 15]
-        ]
-      green: [
-          [6, 11], [7, 11], [8, 11], [9, 11], [4, 12], [5, 12], [10, 12], [11, 12], [4, 13], [11, 13],
-          [3, 14], [3, 15]
-        ]
-      blue: [[6, 12], [7, 12], [8, 12], [9, 12], [5, 13], [10, 13], [4, 14], [4, 15]]
-      purple: [[6, 13], [7, 13], [8, 13], [9, 13], [5, 14], [6, 14], [9, 14], [10, 14], [5, 15]]
-  sweep11:
-    points:
-      red: [
-          [5, 8], [6, 8], [7, 8], [8, 8], [9, 8], [10, 8], [3, 9], [4, 9], [11, 9], [3, 10], [13, 11],
-          [14, 11], [1, 12], [14, 12], [0, 13], [15, 13], [0, 14], [0, 15]
-        ]
-      orange: [
-          [5, 9], [6, 9], [7, 9], [8, 9], [9, 9], [10, 9], [4, 10], [5, 10], [10, 10], [11, 10], [3, 11],
-          [12, 11], [2, 12], [13, 12], [1, 13], [2, 13], [13, 13], [14, 13], [1, 14], [1, 15]
-        ]
-      yellow: [
-          [6, 10], [7, 10], [8, 10], [9, 10], [4, 11], [5, 11], [10, 11], [11, 11], [3, 12], [12, 12],
-          [3, 13], [12, 13], [2, 14], [13, 14], [2, 15]
-        ]
-      green: [
-          [6, 11], [7, 11], [8, 11], [9, 11], [4, 12], [5, 12], [10, 12], [11, 12], [4, 13], [11, 13],
-          [3, 14], [12, 14], [3, 15]
-        ]
-      blue: [[6, 12], [7, 12], [8, 12], [9, 12], [5, 13], [10, 13], [4, 14], [11, 14], [4, 15]]
-      purple: [[6, 13], [7, 13], [8, 13], [9, 13], [5, 14], [6, 14], [9, 14], [10, 14], [5, 15]]
-  sweep12:
-    points:
-      red: [
-          [5, 8], [6, 8], [7, 8], [8, 8], [9, 8], [10, 8], [3, 9], [4, 9], [11, 9], [3, 10], [13, 11],
-          [14, 11], [1, 12], [14, 12], [0, 13], [15, 13], [0, 14], [15, 14], [0, 15], [15, 15]
-        ]
-      orange: [
-          [5, 9], [6, 9], [7, 9], [8, 9], [9, 9], [10, 9], [4, 10], [5, 10], [10, 10], [11, 10], [3, 11],
-          [12, 11], [2, 12], [13, 12], [1, 13], [2, 13], [13, 13], [14, 13], [1, 14], [14, 14], [1, 15],
-          [14, 15]
-        ]
-      yellow: [
-          [6, 10], [7, 10], [8, 10], [9, 10], [4, 11], [5, 11], [10, 11], [11, 11], [3, 12], [12, 12],
-          [3, 13], [12, 13], [2, 14], [13, 14], [2, 15], [13, 15]
-        ]
-      green: [
-          [6, 11], [7, 11], [8, 11], [9, 11], [4, 12], [5, 12], [10, 12], [11, 12], [4, 13], [11, 13],
-          [3, 14], [12, 14], [3, 15], [12, 15]
-        ]
-      blue: [[6, 12], [7, 12], [8, 12], [9, 12], [5, 13], [10, 13], [4, 14], [11, 14], [4, 15], [11, 15]]
-      purple: [[6, 13], [7, 13], [8, 13], [9, 13], [5, 14], [6, 14], [9, 14], [10, 14], [5, 15], [10, 15]]
   shared0:
     points:
       red: [[2, 10], [1, 11], [2, 11]]
   shared1:
     points:
       red: [[12, 9], [12, 10], [13, 10]]
+  sweep1:
+    points:
+      purple: [[5, 15]]
+  sweep2:
+    points:
+      red: [[1, 12]]
+      orange: [[2, 13]]
+      yellow: [[3, 13]]
+      blue: [[4, 14]]
+  sweep3:
+    points:
+      orange: [[3, 11], [2, 12]]
+      yellow: [[3, 12]]
+      green: [[4, 12], [4, 13]]
+      blue: [[5, 13]]
+      purple: [[5, 14], [6, 14]]
+  sweep4:
+    points:
+      red: [[3, 9], [3, 10]]
+      orange: [[4, 10]]
+      yellow: [[4, 11]]
+      green: [[5, 12]]
+      purple: [[6, 13]]
+  sweep5:
+    points:
+      red: [[5, 8], [4, 9]]
+      orange: [[5, 9], [5, 10]]
+      yellow: [[6, 10], [5, 11]]
+      green: [[6, 11]]
+      blue: [[6, 12]]
+  sweep6:
+    points:
+      red: [[6, 8], [7, 8]]
+      orange: [[6, 9], [7, 9]]
+      yellow: [[7, 10]]
+      green: [[7, 11]]
+      blue: [[7, 12]]
+      purple: [[7, 13]]
+  sweep7:
+    points:
+      red: [[8, 8], [9, 8]]
+      orange: [[8, 9], [9, 9]]
+      yellow: [[8, 10]]
+      green: [[8, 11]]
+      blue: [[8, 12]]
+      purple: [[8, 13]]
+  sweep8:
+    points:
+      red: [[10, 8], [11, 9]]
+      orange: [[10, 9], [10, 10]]
+      yellow: [[9, 10], [10, 11]]
+      green: [[9, 11]]
+      blue: [[9, 12]]
+  sweep9:
+    points:
+      orange: [[11, 10], [12, 11]]
+      yellow: [[11, 11]]
+      green: [[10, 12], [11, 12]]
+      blue: [[10, 13]]
+      purple: [[9, 13], [9, 14]]
+  sweep10:
+    points:
+      red: [[13, 11], [14, 11]]
+      orange: [[13, 12]]
+      yellow: [[12, 12]]
+      green: [[11, 13]]
+      purple: [[10, 14]]
+  sweep11:
+    points:
+      red: [[14, 12]]
+      orange: [[13, 13]]
+      yellow: [[12, 13]]
+      blue: [[11, 14]]
+  sweep12:
+    points:
+      purple: [[10, 15]]
+  arc4:
+    parts: [sweep1, sweep2, sweep3, sweep4]
+  arc8:
+    parts: [arc4, sweep5, sweep6, sweep7, sweep8]
+  rainbow:
+    parts: [arc8, sweep9, sweep10, sweep11, sweep12]
 
 timeline:
-  - show: [rain0, cloud]
-    ms: 120
-    recolor: { cloud: rain_cloud }
-  - show: [rain1, cloud]
-    ms: 120
-    recolor: { cloud: rain_cloud }
-  - show: [rain2, cloud]
-    ms: 120
-    recolor: { cloud: rain_cloud }
-  - show: [rain3, cloud]
-    ms: 120
-    recolor: { cloud: rain_cloud }
-  - show: [rain4, cloud]
-    ms: 120
-    recolor: { cloud: rain_cloud }
-  - show: [rain5, cloud]
-    ms: 120
-    recolor: { cloud: rain_cloud }
-  - show: [rain6, cloud]
-    ms: 120
-    recolor: { cloud: rain_cloud }
-  - show: [rain7, cloud]
-    ms: 120
-    recolor: { cloud: rain_cloud }
-  - show: [rain8, cloud]
-    ms: 120
-    recolor: { cloud: rain_cloud }
-  - show: [rain9, cloud]
-    ms: 120
-    recolor: { cloud: rain_cloud }
-  - show: [rain0, cloud]
-    ms: 120
-    recolor: { cloud: rain_cloud }
-  - show: [rain1, cloud]
-    ms: 120
+  - loop: 2
+    steps:
+      - show: [{ sprite: rain0, move: [0, 1] }, cloud]
+        repeat: 2
+        recolor: { cloud: rain_cloud }
+      - show: [rain2, cloud]
+        recolor: { cloud: rain_cloud }
+      - show: [rain3, cloud]
+        recolor: { cloud: rain_cloud }
+      - show: [rain4, cloud]
+        recolor: { cloud: rain_cloud }
+      - show: [rain5, cloud]
+        recolor: { cloud: rain_cloud }
+      - show: [rain6, cloud]
+        recolor: { cloud: rain_cloud }
+      - show: [rain7, cloud]
+        recolor: { cloud: rain_cloud }
+      - show: [rain8, cloud]
+        recolor: { cloud: rain_cloud }
+      - show: [rain9, cloud]
+        recolor: { cloud: rain_cloud }
+  - show: [{ sprite: rain0, move: [0, 1] }, cloud]
+    repeat: 2
     recolor: { cloud: rain_cloud }
   - show: [rain2, cloud]
-    ms: 120
     recolor: { cloud: rain_cloud }
   - show: [rain3, cloud]
-    ms: 120
-    recolor: { cloud: rain_cloud }
-  - show: [rain4, cloud]
-    ms: 120
-    recolor: { cloud: rain_cloud }
-  - show: [rain5, cloud]
-    ms: 120
-    recolor: { cloud: rain_cloud }
-  - show: [rain6, cloud]
-    ms: 120
-    recolor: { cloud: rain_cloud }
-  - show: [rain7, cloud]
-    ms: 120
-    recolor: { cloud: rain_cloud }
-  - show: [rain8, cloud]
-    ms: 120
-    recolor: { cloud: rain_cloud }
-  - show: [rain9, cloud]
-    ms: 120
-    recolor: { cloud: rain_cloud }
-  - show: [rain0, cloud]
-    ms: 120
-    recolor: { cloud: rain_cloud }
-  - show: [rain1, cloud]
-    ms: 120
-    recolor: { cloud: rain_cloud }
-  - show: [rain2, cloud]
-    ms: 120
-    recolor: { cloud: rain_cloud }
-  - show: [rain3, cloud]
-    ms: 120
     recolor: { cloud: rain_cloud }
   - show: [cloud]
     ms: 400
@@ -351,32 +195,32 @@ timeline:
     repeat: 16
   - show: [sun, sweep1, end_clouds]
     ms: 110
-  - show: [sun, sweep2, end_clouds]
+  - show: [sun, sweep1, sweep2, end_clouds]
     ms: 110
-  - show: [sun, shared0, sweep3, end_clouds]
+  - show: [sun, shared0, sweep1, sweep2, sweep3, end_clouds]
     ms: 110
-  - show: [sun, shared0, sweep4, end_clouds]
+  - show: [sun, shared0, arc4, end_clouds]
     ms: 110
-  - show: [sun, shared0, sweep5, end_clouds]
+  - show: [sun, shared0, arc4, sweep5, end_clouds]
     ms: 110
-  - show: [sun, shared0, sweep6, end_clouds]
+  - show: [sun, shared0, arc4, sweep5, sweep6, end_clouds]
     ms: 110
-  - show: [sun, shared0, sweep7, end_clouds]
+  - show: [sun, shared0, arc4, sweep5, sweep6, sweep7, end_clouds]
     ms: 110
-  - show: [sun, shared0, sweep8, end_clouds]
+  - show: [sun, shared0, arc8, end_clouds]
     ms: 110
-  - show: [sun, shared0, shared1, sweep9, end_clouds]
+  - show: [sun, shared0, shared1, arc8, sweep9, end_clouds]
     ms: 110
-  - show: [sun, shared0, shared1, sweep10, end_clouds]
+  - show: [sun, shared0, shared1, arc8, sweep9, sweep10, end_clouds]
     ms: 110
-  - show: [sun, shared0, shared1, sweep11, end_clouds]
+  - show: [sun, shared0, shared1, arc8, sweep9, sweep10, sweep11, end_clouds]
     ms: 110
-  - show: [sun, shared0, shared1, sweep12, end_clouds]
+  - show: [sun, shared0, shared1, rainbow, end_clouds]
     ms: 110
   - loop: 4
     steps:
-      - show: [sun, shared0, shared1, band_red, band_orange, band_yellow, band_green, band_blue, band_purple, end_clouds]
+      - show: [sun, shared0, shared1, rainbow, end_clouds]
         ms: 500
-      - show: [sun, shared0, shared1, band_red, band_orange, band_yellow, band_green, band_blue, band_purple, end_clouds]
+      - show: [sun, shared0, shared1, rainbow, end_clouds]
         ms: 500
         recolor: { sun: yellow }

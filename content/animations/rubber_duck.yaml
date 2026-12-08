@@ -3,7 +3,7 @@ name: Rubber Duck
 version: 1
 description: A rubber duck floats on the water until a light bulb goes on
 canvas: { width: 16, height: 16 }
-frame_ms: 120
+frame_ms: 250
 
 palette:
   duck: "#ffd21f"
@@ -25,72 +25,38 @@ sprites:
       foam: [[0, 14], [10, 14], [15, 14]]
   f1:
     points:
-      beak: [[9, 8], [10, 8], [9, 9], [10, 9], [11, 9]]
       foam: [[14, 14]]
   f2:
     points:
-      beak: [[9, 8], [10, 8], [9, 9], [10, 9], [11, 9]]
       foam: [[13, 14]]
   f3:
     points:
       beak: [[9, 8], [10, 8], [11, 8]]
       foam: [[2, 14], [12, 14]]
-  f4:
-    points:
-      beak: [[9, 8], [10, 8], [11, 8]]
-      foam: [[1, 14], [11, 14]]
   f5:
     points:
-      beak: [[9, 8], [10, 8], [9, 9], [10, 9], [11, 9]]
       foam: [[0, 14], [15, 14]]
-  f6:
-    points:
-      beak: [[9, 8], [10, 8], [9, 9], [10, 9], [11, 9]]
-      foam: [[14, 14]]
   f7:
     points:
       beak: [[9, 8], [10, 8], [11, 8]]
       foam: [[13, 14]]
-  f8:
-    points:
-      beak: [[9, 8], [10, 8], [11, 8]]
-      foam: [[2, 14], [12, 14]]
   f9:
     points:
-      beak: [[9, 8], [10, 8], [9, 9], [10, 9], [11, 9]]
       foam: [[1, 14], [11, 14]]
-  f10:
-    points:
-      beak: [[9, 8], [10, 8], [9, 9], [10, 9], [11, 9]]
-      foam: [[0, 14], [15, 14]]
   f11:
     points:
       beak: [[9, 8], [10, 8], [11, 8]]
       foam: [[14, 14]]
-  f12:
-    points:
-      beak: [[9, 8], [10, 8], [11, 8]]
-      foam: [[13, 14]]
   f13:
     points:
-      beak: [[9, 8], [10, 8], [9, 9], [10, 9], [11, 9]]
       foam: [[12, 14]]
   f14:
     points:
-      beak: [[9, 8], [10, 8], [11, 8], [9, 10], [10, 10]]
-      foam: [[1, 14], [11, 14]]
+      beak: [[9, 10], [10, 10]]
   f15:
     points:
       beak: [[11, 7], [9, 9], [10, 9]]
       foam: [[0, 14], [10, 14], [15, 14]]
-  f16:
-    points:
-      beak: [[9, 8], [10, 8], [11, 8]]
-      foam: [[14, 14]]
-  f17:
-    points:
-      beak: [[9, 8], [10, 8], [9, 9], [10, 9], [11, 9]]
-      foam: [[13, 14]]
   f18:
     points:
       beak: [[9, 8], [10, 8], [11, 8], [9, 10], [10, 10]]
@@ -99,30 +65,6 @@ sprites:
     points:
       beak: [[11, 7], [9, 9], [10, 9]]
       foam: [[1, 14], [11, 14]]
-  f20:
-    points:
-      beak: [[9, 8], [10, 8], [11, 8]]
-      foam: [[0, 14], [10, 14], [15, 14]]
-  f21:
-    points:
-      beak: [[9, 8], [10, 8], [9, 9], [10, 9], [11, 9]]
-      foam: [[14, 14]]
-  f22:
-    points:
-      beak: [[9, 8], [10, 8], [9, 9], [10, 9], [11, 9]]
-      foam: [[13, 14]]
-  f23:
-    points:
-      beak: [[9, 8], [10, 8], [11, 8]]
-      foam: [[2, 14], [12, 14]]
-  f24:
-    points:
-      beak: [[9, 8], [10, 8], [11, 8]]
-      foam: [[1, 14], [11, 14]]
-  f25:
-    points:
-      beak: [[9, 8], [10, 8], [9, 9], [10, 9], [11, 9]]
-      foam: [[0, 14], [15, 14]]
   shared0:
     points:
       duck: [
@@ -165,57 +107,38 @@ sprites:
   shared6:
     points:
       bulb_off: [[11, 0], [12, 0], [13, 0], [10, 1], [14, 1], [10, 2], [14, 2], [11, 3], [13, 3]]
+  shared7:
+    points:
+      beak: [[9, 8], [10, 8], [9, 9], [10, 9], [11, 9]]
+  shared8:
+    points:
+      beak: [[9, 8], [10, 8], [11, 8]]
+      foam: [[1, 14], [11, 14]]
 
 timeline:
   - show: [shared0, shared1, f0]
-    ms: 250
-  - show: [shared0, shared2, f1]
-    ms: 250
-  - show: [shared0, shared2, f2]
-    ms: 250
+  - show: [shared0, shared2, shared7, f1]
+  - show: [shared0, shared2, shared7, f2]
   - show: [shared0, shared1, f3]
-    ms: 250
-  - show: [shared0, shared1, f4]
-    ms: 250
-  - show: [shared0, shared2, f5]
-    ms: 250
-  - show: [shared0, shared2, f6]
-    ms: 250
+  - show: [shared0, shared1, shared8]
+  - show: [shared0, shared2, shared7, f5]
+  - show: [shared0, shared2, shared7, f1]
   - show: [shared0, shared1, f7]
-    ms: 250
-  - show: [shared0, shared1, shared4, shared6, f8]
-    ms: 250
-  - show: [shared0, shared2, shared4, shared6, f9]
-    ms: 250
-  - show: [shared0, shared2, shared3, shared4, f10]
-    ms: 250
+  - show: [shared0, shared1, shared4, shared6, f3]
+  - show: [shared0, shared2, shared4, shared6, shared7, f9]
+  - show: [shared0, shared2, shared3, shared4, shared7, f5]
   - show: [shared0, shared1, shared4, shared6, f11]
-    ms: 250
-  - show: [shared0, shared1, shared3, shared4, shared5, f12]
-    ms: 250
-  - show: [shared0, shared2, shared3, shared4, f13]
-    ms: 250
-  - show: [shared0, shared2, shared3, shared4, shared5, f14]
-    ms: 250
+  - show: [shared0, shared1, shared3, shared4, shared5, f7]
+  - show: [shared0, shared2, shared3, shared4, shared7, f13]
+  - show: [shared0, shared2, shared3, shared4, shared5, shared8, f14]
   - show: [shared0, shared1, shared3, shared4, f15]
-    ms: 250
-  - show: [shared0, shared1, shared3, shared4, shared5, f16]
-    ms: 250
-  - show: [shared0, shared2, shared3, shared4, f17]
-    ms: 250
+  - show: [shared0, shared1, shared3, shared4, shared5, f11]
+  - show: [shared0, shared2, shared3, shared4, shared7, f2]
   - show: [shared0, shared2, shared3, shared4, shared5, f18]
-    ms: 250
   - show: [shared0, shared1, shared3, shared4, f19]
-    ms: 250
-  - show: [shared0, shared1, shared3, shared4, shared5, f20]
-    ms: 250
-  - show: [shared0, shared2, shared3, shared4, f21]
-    ms: 250
-  - show: [shared0, shared2, f22]
-    ms: 250
-  - show: [shared0, shared1, f23]
-    ms: 250
-  - show: [shared0, shared1, f24]
-    ms: 250
-  - show: [shared0, shared2, f25]
-    ms: 250
+  - show: [shared0, shared1, shared3, shared4, shared5, f0]
+  - show: [shared0, shared2, shared3, shared4, shared7, f1]
+  - show: [shared0, shared2, shared7, f2]
+  - show: [shared0, shared1, f3]
+  - show: [shared0, shared1, shared8]
+  - show: [shared0, shared2, shared7, f5]

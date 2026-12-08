@@ -2,6 +2,7 @@ format: pixelart/1
 name: Shooting Star
 version: 1
 canvas: { width: 16, height: 16 }
+frame_ms: 55
 
 palette:
   star_dim: "#6a7090"
@@ -84,34 +85,6 @@ sprites:
       tail2: [[6, 3], [5, 2]]
       tail3: [[4, 2], [3, 1]]
       tail4: [[2, 1], [1, 0]]
-  m12:
-    points:
-      head: [[11, 5], [10, 5], [11, 6], [12, 5], [11, 4]]
-      tail1: [[9, 4], [8, 4]]
-      tail2: [[7, 3], [6, 3]]
-      tail3: [[5, 2], [4, 2]]
-      tail4: [[3, 1], [2, 1]]
-  m13:
-    points:
-      head: [[12, 6], [11, 6], [12, 7], [13, 6], [12, 5]]
-      tail1: [[10, 5], [9, 4]]
-      tail2: [[8, 4], [7, 3]]
-      tail3: [[6, 3], [5, 2]]
-      tail4: [[4, 2], [3, 1]]
-  m14:
-    points:
-      head: [[13, 6], [12, 6], [13, 7], [14, 6], [13, 5]]
-      tail1: [[11, 5], [10, 5]]
-      tail2: [[9, 4], [8, 4]]
-      tail3: [[7, 3], [6, 3]]
-      tail4: [[5, 2], [4, 2]]
-  m15:
-    points:
-      head: [[14, 7], [13, 7], [14, 8], [15, 7], [14, 6]]
-      tail1: [[12, 6], [11, 5]]
-      tail2: [[10, 5], [9, 4]]
-      tail3: [[8, 4], [7, 3]]
-      tail4: [[6, 3], [5, 2]]
   m16:
     points:
       head: [[15, 7], [14, 7], [15, 8], [15, 6]]
@@ -169,54 +142,29 @@ timeline:
       - show: [sky, hills]
         ms: 1000
       - show: [sky, m1, hills]
-        ms: 55
       - show: [sky, m2, hills]
-        ms: 55
       - show: [sky, m3, hills]
-        ms: 55
       - show: [sky, m4, hills]
-        ms: 55
       - show: [sky, m5, hills]
-        ms: 55
       - show: [sky, m6, hills]
-        ms: 55
       - show: [sky, m7, hills]
-        ms: 55
       - show: [sky, m8, hills]
-        ms: 55
       - show: [sky, m9, hills]
-        ms: 55
       - show: [sky, m10, hills]
-        ms: 55
       - show: [sky, m11, hills]
-        ms: 55
-      - show: [sky, m12, hills]
-        ms: 55
-      - show: [sky, m13, hills]
-        ms: 55
-      - show: [sky, m14, hills]
-        ms: 55
-      - show: [sky, m15, hills]
-        ms: 55
+      - show: [sky, { sprite: m10, at: [2, 1] }, hills]
+      - show: [sky, { sprite: m11, at: [2, 1] }, hills]
+      - show: [sky, { sprite: m10, at: [4, 2] }, hills]
+      - show: [sky, { sprite: m11, at: [4, 2] }, hills]
       - show: [sky, m16, hills]
-        ms: 55
       - show: [sky, m17, hills]
-        ms: 55
       - show: [sky, m18, hills]
-        ms: 55
       - show: [sky, m19, hills]
-        ms: 55
       - show: [sky, m20, hills]
-        ms: 55
       - show: [sky, m21, hills]
-        ms: 55
       - show: [sky, m22, hills]
-        ms: 55
       - show: [sky, m23, hills]
-        ms: 55
       - show: [sky, m24, hills]
-        ms: 55
       - show: [sky, m25, hills]
-        ms: 55
       - show: [sky, hills]
         ms: 1600
