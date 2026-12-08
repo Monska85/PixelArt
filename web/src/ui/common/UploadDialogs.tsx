@@ -6,7 +6,7 @@ import { ANIMATION_RESERVE, type PlanEntry, type Resolution } from "../../queue/
 import type { DifferingChoice } from "../../queue/run";
 import { Button } from "../components/button";
 import { Input } from "../components/input";
-import { formatSize, plural } from "../format";
+import { formatEntrySize, formatSize, plural } from "../format";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Field } from "./Field";
 
@@ -86,7 +86,7 @@ function DifferingDialog({
           <li key={`${file.kind}/${file.id}`} className="flex flex-wrap items-baseline gap-x-2">
             <code className="text-foreground">{file.id}</code>
             <span>
-              {file.kind}, {stored ? `${formatSize(stored.size)} on the board, ` : ""}
+              {file.kind}, {stored ? `${formatEntrySize(stored)} on the board, ` : ""}
               {formatSize(file.bytes.length)} new
             </span>
           </li>
