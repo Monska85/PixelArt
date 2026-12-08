@@ -1017,9 +1017,13 @@ def _ids(value):
 
 
 def default_set(out):
-    """The files of the built folder <out> that a board plays by default, as paths relative to <out>: the play file,
-    the schedule it names (format 1 and 2 copies), every playlist that schedule names in its entries, hour windows
-    and fallback or that the play file names, the playlist default, and every animation of those playlists. Without
+    """The files of the built folder <out> that a board needs to play by default, as paths relative to <out>: the play
+    file, the schedule it names (format 1 and 2 copies), every playlist that schedule names in its entries, hour windows
+    and fallback or that the play file names, and the playlist default. Of the animations, only those of the playlists
+    that do not depend on the date are counted: the schedule's fallback, the play file's playlists and the playlist
+    default. The board skips a playlist whose animations are all missing, and when every playlist of a winning entry is
+    skipped it plays the fallback, so a dated entry needs only its playlist file; its animations come with the next
+    update when they fit. Without
     a play file, or when the file it names is missing, the board follows its own rule: the schedule default if built,
     else the playlist default, so both are counted. When the board cannot play the playlist default (playable()),
     every animation of <out> is counted, because the board plays them all when nothing else is playable. A named file
@@ -1035,6 +1039,7 @@ def default_set(out):
         return document
 
     playlists = {"default"}
+    played = {"default"}  # the playlists whose animations are counted: those the board plays whatever the date
     schedules = ["default"]  # the board's own rule, also when the play file names something missing
     play = add("play/default.json")
     if play is not None:
@@ -1042,19 +1047,23 @@ def default_set(out):
         if isinstance(choice.get("schedule"), str) and ID_PATTERN.fullmatch(choice["schedule"]):
             schedules.insert(0, choice["schedule"])
         playlists.update(_ids(choice.get("playlists")))
+        played.update(_ids(choice.get("playlists")))
     for schedule in dict.fromkeys(schedules):  # add() skips a schedule that was not built
         for folder in ("schedules", "schedules-v2"):
             document = add(f"{folder}/{schedule}.json")
             if document is None:
                 continue
             playlists.update(_ids(document.get("fallback")))
+            played.update(_ids(document.get("fallback")))
             for entry in _dicts(document, "entries"):
                 playlists.update(_ids(entry.get("playlists")))
                 for window in _dicts(entry, "hours"):
                     playlists.update(_ids(window.get("playlists")))
     for playlist in sorted(playlists):
-        for animation in _ids([item.get("animation") for item in _dicts(add(f"playlists/{playlist}.json"), "items")]):
-            add(f"animations/{animation}.json")
+        document = add(f"playlists/{playlist}.json")
+        if playlist in played:
+            for animation in _ids([item.get("animation") for item in _dicts(document, "items")]):
+                add(f"animations/{animation}.json")
     if not playable(out, "default"):
         for path in sorted((out / "animations").glob("*.json")):
             add(f"animations/{path.name}")
@@ -1121,8 +1130,8 @@ def check_default_set_space(out, files, total):
     kib = BLOCK_SIZE // 1024
     if used > total:
         print(f"pixelart: the default set ({count(len(files), 'file')}) needs {used * kib} KiB with the file system margin, more "
-              f"than the {total * kib} KiB of the board's file partition: {(used - total) * kib} KiB over. Take files "
-              "out of what the play file, its schedule and the playlist default play", file=sys.stderr)
+              f"than the {total * kib} KiB of the board's file partition: {(used - total) * kib} KiB over. Take "
+              "animations out of the playlist default, the schedule's fallback or the play file's playlists", file=sys.stderr)
         return 1
     print(f"pixelart: the default set ({count(len(files), 'file')}) uses {used * kib} KiB of {total * kib} KiB, margin included")
     return 0

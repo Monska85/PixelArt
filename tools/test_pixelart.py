@@ -1525,21 +1525,23 @@ class DefaultSetTest(unittest.TestCase):
         self.printed = printed.getvalue()
         return out
 
-    def test_a_format_2_schedule_brings_its_entries_hour_windows_fallback_and_default(self):
+    def test_a_format_2_schedule_brings_its_playlists_and_the_animations_of_its_fallback_and_default(self):
+        # The entry (rest) and the hour window (morning) depend on the date: their playlist files count, their
+        # animations (b, c) do not, since the board skips a playlist it cannot play and falls back
         out = self.build("format: pixelart-play/1\ndefault: {schedule: spring}\n", {"spring": self.V2, "other": self.V2},
                          {"default": ["a"], "rest": ["b"], "morning": ["c", "ghost"], "late": ["d"], "unused": ["e"]})
         self.assertEqual(pixelart.default_set(out), [
-            "animations/a.json", "animations/b.json", "animations/c.json", "animations/d.json", "play/default.json",
+            "animations/a.json", "animations/d.json", "play/default.json",
             "playlists/default.json", "playlists/late.json", "playlists/morning.json", "playlists/rest.json",
             "schedules-v2/spring.json", "schedules/spring.json"])
 
-    def test_a_format_1_schedule_brings_its_entries_and_fallback(self):
+    def test_a_format_1_schedule_brings_its_playlists_and_the_animations_of_its_fallback_and_default(self):
         schedule = ("format: pixelart-schedule/1\nfallback: [late]\n"
                     "entries:\n  - {from: {month: 3}, to: {month: 5}, playlists: [rest, default]}\n")
         out = self.build("format: pixelart-play/1\ndefault: {schedule: spring}\n", {"spring": schedule},
                          {"default": ["a"], "rest": ["b", "a"], "late": ["d"], "unused": ["e"]})
         self.assertEqual(pixelart.default_set(out), [
-            "animations/a.json", "animations/b.json", "animations/d.json", "play/default.json",
+            "animations/a.json", "animations/d.json", "play/default.json",
             "playlists/default.json", "playlists/late.json", "playlists/rest.json", "schedules/spring.json"])
 
     def test_a_play_file_with_playlists_brings_them_and_default(self):
@@ -1552,7 +1554,7 @@ class DefaultSetTest(unittest.TestCase):
         playlists = {"default": ["a"], "rest": ["b"], "morning": ["c"], "late": ["d"]}
         out = self.build(None, {"default": self.V2}, playlists)
         self.assertEqual(pixelart.default_set(out), [
-            "animations/a.json", "animations/b.json", "animations/c.json", "animations/d.json",
+            "animations/a.json", "animations/d.json",
             "playlists/default.json", "playlists/late.json", "playlists/morning.json", "playlists/rest.json",
             "schedules-v2/default.json", "schedules/default.json"])
         out = self.build(None, {"spring": self.V2}, playlists)
@@ -1572,7 +1574,7 @@ class DefaultSetTest(unittest.TestCase):
         out = self.build("format: pixelart-play/1\ndefault: {schedule: ghost}\n", {"default": self.V2},
                          {"default": ["a"], "rest": ["b"], "morning": ["c"], "late": ["d"], "unused": ["e"]})
         self.assertEqual(pixelart.default_set(out), [
-            "animations/a.json", "animations/b.json", "animations/c.json", "animations/d.json", "play/default.json",
+            "animations/a.json", "animations/d.json", "play/default.json",
             "playlists/default.json", "playlists/late.json", "playlists/morning.json", "playlists/rest.json",
             "schedules-v2/default.json", "schedules/default.json"])
 
