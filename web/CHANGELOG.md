@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.6.1](https://github.com/Monska85/PixelArt/compare/web-v1.6.0...web-v1.6.1) (2026-12-08)
+
+
+### Fixed
+
+* refuse animations that do not fit the board's memory ([#72](https://github.com/Monska85/PixelArt/issues/72)) ([bb30d06](https://github.com/Monska85/PixelArt/commit/bb30d061eaf2f2bf67b81632c235e9eca2522c59))
+* **web:** install playlists before animations and keep space for them ([#71](https://github.com/Monska85/PixelArt/issues/71)) ([e3db308](https://github.com/Monska85/PixelArt/commit/e3db308a1a41404f4d7bfe1f6e64fdc6bb6190b1))
+
 ## [1.6.0](https://github.com/Monska85/PixelArt/compare/web-v1.5.0...web-v1.6.0) (2026-11-10)
 
 
