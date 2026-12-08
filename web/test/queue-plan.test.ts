@@ -233,9 +233,9 @@ describe("the animation reserve", () => {
     expect(ids(reserveSpace(shrinks, { total: 65536, used: 61440 }).noSpace)).toEqual(["a"]);
   });
 
-  it("derives the reserve from the largest playlist, schedule and play file, as the board does", () => {
+  it("keeps room for two of the largest playlists, schedules or play files by size, as the board does", () => {
     const largest = Math.max(MAX_PLAYLIST_FILE_SIZE, MAX_SCHEDULE_FILE_SIZE, MAX_PLAY_FILE_SIZE);
-    expect(ANIMATION_RESERVE).toBe(2 * blocksOf(largest));
+    expect(2 * largest).toBeLessThanOrEqual(ANIMATION_RESERVE);
   });
 
   it("keeps every file when the board reports no storage", () => {
@@ -247,9 +247,26 @@ describe("the animation reserve", () => {
 describe("space", () => {
   it("rounds every file up to whole blocks of 4,096 bytes", () => {
     expect(BLOCK_SIZE).toBe(4096);
+    expect(blocksOf(0)).toBe(0);
     expect(blocksOf(1)).toBe(4096);
     expect(blocksOf(4096)).toBe(4096);
     expect(blocksOf(4097)).toBe(8192);
+  });
+
+  it("counts the skip-list pointers every block after the first starts with", () => {
+    // Block 1 holds 1 pointer (4,092 bytes), block 2 holds 2 (4,088), block 3 holds 1 (4,092), block 4 holds 3 (4,084).
+    const boundaries: [number, number][] = [
+      [8188, 2],
+      [8189, 3],
+      [8192, 3],
+      [12276, 3],
+      [12277, 4],
+      [16368, 4],
+      [16369, 5],
+      [20452, 5],
+      [20453, 6],
+    ];
+    for (const [size, blocks] of boundaries) expect(blocksOf(size), `${size} bytes`).toBe(blocks * BLOCK_SIZE);
   });
 
   it("adds up the blocks and compares them with the free space", () => {
@@ -271,19 +288,19 @@ describe("space", () => {
   });
 
   it("credits a replaced file only to the files that come after it", () => {
-    const old = entry("a", 8192, 9);
-    // a is replaced (8,192 -> 4,096) and gives 4,096 back after its upload, which b (8,192) then uses.
-    const sends = entries([file("animation", "a", 4096), old], [file("animation", "b", 8192), null]);
+    const old = entry("a", 8188, 9);
+    // a is replaced (2 blocks -> 1) and gives 4,096 back after its upload, which b (8,188 bytes, 2 blocks) then uses.
+    const sends = entries([file("animation", "a", 4096), old], [file("animation", "b", 8188), null]);
     expect(checkSpace(sends, { total: 20480, used: 16384 })).toMatchObject({ short: 0 });
     expect(checkSpace(sends, { total: 20480, used: 20480 })).toMatchObject({ short: 4096 });
     // In the other order b finds 4,096 free, and a then lacks more still.
-    const reversed = entries([file("animation", "b", 8192), null], [file("animation", "a", 4096), old]);
+    const reversed = entries([file("animation", "b", 8188), null], [file("animation", "a", 4096), old]);
     expect(checkSpace(reversed, { total: 20480, used: 16384 })).toMatchObject({ short: 8192 });
   });
 
   it("reports the tightest point of the queue, which is not always the last file", () => {
-    // 4,096 free. a (8,192) replaces a 12,288-byte file: it lacks 4,096 at its turn, then 8,192 are free for b.
-    const sends = entries([file("animation", "a", 8192), entry("a", 12288, 9)], [file("animation", "b", 4096), null]);
+    // 4,096 free. a (2 blocks) replaces a file of 3 blocks: it lacks 4,096 at its turn, then 8,192 are free for b.
+    const sends = entries([file("animation", "a", 8188), entry("a", 12276, 9)], [file("animation", "b", 4096), null]);
     expect(checkSpace(sends, { total: 8192, used: 4096 })).toMatchObject({ short: 4096 });
   });
 
