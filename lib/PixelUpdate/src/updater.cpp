@@ -4,6 +4,7 @@
 
 #include "update_semver.h"
 #include <pixel_codec.h>
+#include <pixelart_engine.h>
 
 #include <algorithm>
 #include <cstring>
@@ -20,7 +21,14 @@ constexpr size_t BLOCK_SIZE = 4096;
 // A firmware version fits the records of the board (firmware.h MAX_VERSION).
 constexpr size_t MAX_VERSION_SIZE = 64;
 
-size_t round_up_to_block(size_t size) { return (size + BLOCK_SIZE - 1) / BLOCK_SIZE * BLOCK_SIZE; }
+constexpr size_t round_up_to_block(size_t size) { return (size + BLOCK_SIZE - 1) / BLOCK_SIZE * BLOCK_SIZE; }
+
+// The free space an animation that adds blocks must leave (docs/board/wifi-and-updates-v1.md#animation-updates): room
+// for about two of the largest playlists, schedules or play files. 2 x 16 KiB = 32 KiB.
+constexpr size_t SMALL_FILE_ROOM = round_up_to_block(
+    std::max({pixelart::MAX_PLAYLIST_FILE_SIZE, pixelart::MAX_SCHEDULE_FILE_SIZE, pixelart::MAX_PLAY_FILE_SIZE}));
+constexpr size_t ANIMATION_RESERVE = 2 * SMALL_FILE_ROOM;
+static_assert(ANIMATION_RESERVE == 32 * 1024, "the reserve the specification gives");
 
 struct LargeWork
 {
@@ -177,6 +185,7 @@ void Updater::start_install()
   failed_.clear();
   failed_files_ = 0;
   first_error_ = Error::None;
+  stored_animation_ = false;
   clear_pending();
 }
 
@@ -344,8 +353,9 @@ Error Updater::read_content_pages(Manifest &manifest)
   if (!host_.memory_available(page_count * sizeof(PageWork), page_count * sizeof(PageWork)))
     return Error::OutOfMemory;
   page_work_.reserve(page_count);
-  for (size_t kind = 0; kind < 5; kind++)
+  for (Kind install_kind : INSTALL_ORDER) // page_work_ follows the order of the installation
   {
+    const size_t kind = static_cast<size_t>(install_kind);
     total += lists[kind]->size();
     if (total > MAX_PUBLISHED_FILES)
     {
@@ -355,7 +365,7 @@ Error Updater::read_content_pages(Manifest &manifest)
     for (PageEntry &page : manifest.pages[kind])
     {
       std::vector<FileEntry> entries;
-      if (Error e = load_page(page, static_cast<Kind>(kind), entries); e != Error::None)
+      if (Error e = load_page(page, install_kind, entries); e != Error::None)
         return e;
       if (total + entries.size() > MAX_PUBLISHED_FILES)
       {
@@ -379,7 +389,7 @@ Error Updater::read_content_pages(Manifest &manifest)
           return Error::OutOfMemory;
         seen[kind].push_back(entry.id);
         std::string stored;
-        if (!host_.stored_digest(static_cast<Kind>(kind), entry.id, stored) || stored != entry.sha256)
+        if (!host_.stored_digest(install_kind, entry.id, stored) || stored != entry.sha256)
         {
           pending |= uint32_t(1) << index;
           page_pending_++;
@@ -387,7 +397,7 @@ Error Updater::read_content_pages(Manifest &manifest)
         index++;
       }
       if (pending)
-        page_work_.push_back({static_cast<Kind>(kind), std::move(page), pending});
+        page_work_.push_back({install_kind, std::move(page), pending});
       total += entries.size();
     }
   }
@@ -530,8 +540,21 @@ Error Updater::install_file(const PlanItem &item)
   size_t free_bytes = 0;
   if (!host_.free_space(free_bytes))
     return Error::StorageError;
-  if (free_bytes < round_up_to_block(item.size))
+  // The new copy is written next to the stored one, so it needs its own blocks free.
+  const size_t new_blocks = round_up_to_block(item.size);
+  if (free_bytes < new_blocks)
     return Error::NoSpace;
+  // An animation that adds blocks, counting those the rename frees, leaves room for the playlists, schedules and play
+  // files of later updates. One that does not grow in whole blocks is never held back by the reserve.
+  if (item.kind == Kind::Animation)
+  {
+    size_t old_size = 0;
+    if (!host_.stored_size(item.kind, item.id, old_size))
+      old_size = 0; // a new file
+    const size_t old_blocks = round_up_to_block(old_size);
+    if (new_blocks > old_blocks && free_bytes + old_blocks < new_blocks + ANIMATION_RESERVE)
+      return Error::NoSpace;
+  }
   std::string url;
   if (!resolve_file_url(source_, item.file, url))
     return Error::BadManifest;
@@ -584,8 +607,8 @@ void Updater::run_file()
     finish_install();
     return;
   }
-  const bool use_legacy = has_legacy && (!has_page || static_cast<int>(plan_[index_].kind) <
-                                                          static_cast<int>(page_work_[page_work_index_].kind));
+  const bool use_legacy =
+      has_legacy && (!has_page || install_rank(plan_[index_].kind) < install_rank(page_work_[page_work_index_].kind));
   const PlanItem *item = nullptr;
   if (use_legacy)
     item = &plan_[index_];
@@ -631,6 +654,8 @@ void Updater::run_file()
     item = &active_page_plan_[page_item_index_];
   }
   const Error error = install_file(*item);
+  if (error == Error::None && item->kind == Kind::Animation)
+    stored_animation_ = true;
   if (error == Error::Cancelled)
   {
     cancel_install();
@@ -672,8 +697,9 @@ void Updater::finish_install()
   if (preserve_unattempted_)
   {
     plan_.erase(plan_.begin(), plan_.begin() + index_);
-    // plan_sync reserved all legacy entries: the remaining and failed entries cannot exceed that capacity.
-    plan_.insert(plan_.end(), std::make_move_iterator(failed_.begin()), std::make_move_iterator(failed_.end()));
+    // plan_sync reserved all legacy entries: the remaining and failed entries cannot exceed that capacity. The failed
+    // entries came earlier in the plan, so they go first and the retry keeps the install order.
+    plan_.insert(plan_.begin(), std::make_move_iterator(failed_.begin()), std::make_move_iterator(failed_.end()));
     preserve_unattempted_ = false;
   }
   else
@@ -684,6 +710,8 @@ void Updater::finish_install()
     page_work_.clear();
   has_result_ = true;
   result_ = first_error_;
+  if (stored_animation_)
+    animation_installs_++;
   phase_ = Phase::Idle;
   index_ = 0;
   page_work_index_ = 0;
@@ -791,6 +819,7 @@ Status Updater::status() const
   s.failed_files = failed_files_;
   s.firmware = firmware_version_;
   s.firmware_skipped = firmware_skipped_;
+  s.animation_installs = animation_installs_;
   const size_t files =
       (phase_ == Phase::Download ? plan_.size() - index_ + failed_.size() : plan_.size()) + page_pending_;
   s.files = (uint16_t)std::min<size_t>(files, UINT16_MAX);

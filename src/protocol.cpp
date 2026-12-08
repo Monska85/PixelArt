@@ -519,7 +519,9 @@ void add_metadata(Kind kind, const storage::Buffer &buffer, JsonObject entry)
 }
 
 // One entry of a `list` reply. What cannot be read from the file is left out,
-// so a damaged file is still listed. The caller holds the heap lock: the files and their parses are in memory.
+// so a damaged file is still listed. `id` and `size` are always there: a file
+// whose size cannot be read has size 0. The caller holds the heap lock: the
+// files and their parses are in memory.
 void describe_file(Kind kind, const std::string &id, JsonObject entry)
 {
   const std::string path = file_path(kind, id);
@@ -529,8 +531,7 @@ void describe_file(Kind kind, const std::string &id, JsonObject entry)
   if (file.open(path) != storage::ReadResult::Ok)
   {
     size_t size;
-    if (storage::file_size(path, size))
-      entry["size"] = size;
+    entry["size"] = storage::file_size(path, size) ? size : 0;
     return;
   }
   entry["size"] = file.size();

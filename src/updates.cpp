@@ -6,6 +6,7 @@
 #include <updater.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cstring>
 #include <memory>
 
@@ -167,6 +168,10 @@ struct Shared
 };
 
 Shared shared;
+// Status::animation_installs as the update task last saw it, read by the loop task at every poll without the lock.
+std::atomic<uint32_t> animation_installs{0};
+// The installations that stored an animation and that the loop task has answered with a new choice.
+uint32_t chosen_installs = 0;
 std::unique_ptr<pixelart_update::Updater> updater;
 pixelart_update::Host *host = nullptr;
 
@@ -250,6 +255,7 @@ uint64_t step()
     shared.minutes = minutes;
     shared.busy = busy || shared.check_requested || shared.install_requested || shared.firmware_requested;
   }
+  animation_installs.store(status.animation_installs, std::memory_order_release);
   return updater->wait_ms(now);
 }
 
@@ -318,6 +324,17 @@ Request request(Work work, bool force = false)
   return Request::Started;
 }
 
+// An installation of files that stored at least one animation makes the board choose again once, when it ends: a
+// playlist stored before its animations was not playable when it arrived. An upload of an animation does not.
+void choose_after_installation()
+{
+  const uint32_t installs = animation_installs.load(std::memory_order_acquire);
+  if (installs == chosen_installs)
+    return;
+  chosen_installs = installs;
+  request_choice();
+}
+
 } // namespace
 
 pixelart_update::Error install_temp_file(Kind kind, const std::string &id)
@@ -354,6 +371,8 @@ void begin(const settings::Values &values)
   host = &board_host;
 #endif
   updater.reset(new pixelart_update::Updater(*host));
+  animation_installs.store(0, std::memory_order_relaxed);
+  chosen_installs = 0;
   Locked guard;
   shared = Shared();
   shared.config = make_config(values);
@@ -486,9 +505,10 @@ uint8_t firmware_progress() { return firmware::progress(); }
 
 void poll()
 {
+  if (!updater)
+    return; // before begin()
 #ifdef PIXELART_SIM
-  if (updater)
-    step();
+  step();
 #else
   InstallRequest job;
   if (to_loop.receive(job, 0))
@@ -509,6 +529,7 @@ void poll()
     to_network.send(reply, 0);
   }
 #endif
+  choose_after_installation();
 }
 
 #ifndef PIXELART_SIM

@@ -67,8 +67,17 @@ bool exists(const std::string &path)
   return fs::is_regular_file(host_path(path), ec);
 }
 
+namespace
+{
+std::string size_unreadable_path;
+} // namespace
+
+void set_size_unreadable(const std::string &path) { size_unreadable_path = path; }
+
 bool file_size(const std::string &path, size_t &size)
 {
+  if (!size_unreadable_path.empty() && path == size_unreadable_path)
+    return false;
   std::error_code ec;
   fs::path file = host_path(path);
   if (!fs::is_regular_file(file, ec))

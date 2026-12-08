@@ -49,6 +49,11 @@ public:
     return storage::sha256_hex(file, sha256);
   }
 
+  bool stored_size(pixelart_update::Kind kind, const std::string &id, size_t &bytes) override
+  {
+    return storage::file_size(install::file_path(install_kind(kind), id), bytes);
+  }
+
   bool free_space(size_t &bytes) override
   {
     const size_t total = storage::total_bytes(), used = storage::used_bytes();

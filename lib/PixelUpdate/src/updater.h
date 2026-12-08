@@ -111,6 +111,8 @@ public:
   virtual void discard_download() = 0;
   // SHA-256 of a stored file, false when the file is not stored.
   virtual bool stored_digest(Kind kind, const std::string &id, std::string &sha256) = 0;
+  // Size in bytes of a stored file, false when the file is not stored.
+  virtual bool stored_size(Kind kind, const std::string &id, size_t &bytes) = 0;
   // Free bytes of the file system, false when they cannot be read.
   virtual bool free_space(size_t &bytes) = 0;
   // The local time as minutes after midnight, false when the time is not known.
@@ -192,6 +194,9 @@ struct Status
   Error result = Error::None; // of the last check or installation
   uint16_t failed_files = 0;  // in the last animation update
   uint16_t files = 0;         // animations, playlists, schedules and play files still to add or replace
+  // Installations of files that ended having stored at least one animation, since the updater started. The board
+  // chooses what to play again when it grows (docs/format/playlist-v1.md#when-the-board-chooses-again).
+  uint32_t animation_installs = 0;
   // The firmware the last check found, newer than the running one and in the manifest for this board; empty when
   // none. A version on the skip list is reported too, with `firmware_skipped`, so a client can ask for it by force.
   std::string firmware;
@@ -310,6 +315,8 @@ private:
   size_t initial_total_ = 0;
   Error first_error_ = Error::None;
   uint16_t failed_files_ = 0;
+  bool stored_animation_ = false; // the running installation stored an animation
+  uint32_t animation_installs_ = 0;
   std::string reason_;
 };
 
