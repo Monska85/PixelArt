@@ -742,7 +742,8 @@ def remove_stale_outputs(out, outputs):
 def check_folders(source, out, image):
     """The errors that keep the build from writing to <out>: an <out> that is <source>, holds it or is in it, and for
     the upload <image> an <out> that holds anything but the board's folders (BOARD_FOLDERS) and the files directly in
-    them, the only things the build removes. Checked before the build writes or removes anything."""
+    them named <id>.json with an ID of ID_PATTERN, the only things the build removes. Checked before the build writes
+    or removes anything."""
     source, out = source.resolve(), out.resolve()
     if out == source or source.is_relative_to(out) or out.is_relative_to(source):
         return [f"--out {out} is --source {source}, holds it or is in it: choose a folder apart from the sources"]
@@ -755,13 +756,18 @@ def check_folders(source, out, image):
         if path.name not in BOARD_FOLDERS or path.is_symlink() or not path.is_dir():
             foreign.append(path)
             continue
-        foreign.extend(child for child in sorted(path.iterdir()) if child.is_dir())
+        foreign.extend(child for child in sorted(path.iterdir()) if child.is_dir() or not is_board_file(child.name))
     if not foreign:
         return []
     listed = ", ".join(str(path.relative_to(out)) for path in foreign[:5]) + (", ..." if len(foreign) > 5 else "")
     return [f"--out {out} holds {listed}, which the upload image does not: it may hold only the folders "
-            f"{', '.join(BOARD_FOLDERS)} and files directly in them. Nothing was removed: choose an empty or new "
-            "folder, or move these away"]
+            f"{', '.join(BOARD_FOLDERS)} and files named <id>.json directly in them. Nothing was removed: choose an "
+            "empty or new folder, or move these away"]
+
+
+def is_board_file(name):
+    """Whether <name> is the name of a file the build writes in a board folder: <id>.json with an ID of ID_PATTERN."""
+    return name.endswith(".json") and bool(ID_PATTERN.fullmatch(name[:-len(".json")]))
 
 
 def remove_other_paths(out, keep):
@@ -943,12 +949,10 @@ def build(source, out, use_schema, default_set_only=False, partitions=PARTITIONS
         return 1
     long = long_names(sorted(outputs))
     if long:
-        severity = "error" if default_set_only else "warning"
-        print(f"pixelart: {severity}: {', '.join(long)}: a file name of the board is at most {NAME_MAX} bytes, so the "
+        print(f"pixelart: error: {', '.join(long)}: a file name of the board is at most {NAME_MAX} bytes, so the "
               f"image a USB upload writes cannot hold {'it' if len(long) == 1 else 'them'}: use an ID of at most "
               f"{NAME_MAX - len('.json')} characters", file=sys.stderr)
-        if default_set_only:
-            return 1
+        return 1
     if default_set_only:
         others = remove_other_paths(out, outputs)
         if others:

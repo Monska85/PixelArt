@@ -1601,17 +1601,18 @@ class DefaultSetTest(unittest.TestCase):
 
     def test_the_default_set_option_removes_every_other_file_of_the_board_folders(self):
         code, out, printed, err = self.image_build(
-            ("animations/old.json", "animations/notes.txt", "schedules-v2/x.json", "play/default.json"))
+            ("animations/old.json", "schedules-v2/x.json", "play/default.json"))
         self.assertEqual(code, 0, err)
         self.assertEqual(self.tree(out), ["animations", "animations/a.json"])
-        # The build removes the JSON files no source produced and the play file, the image every other file
+        # The build removes the JSON files no source produced and the play file, so the image has no other file left
         self.assertIn("removed 2 stale", printed)
-        self.assertIn("removed 1 other file from", printed)
+        self.assertNotIn("other file", printed)
         self.assertIn("the whole catalog (1 file) fits", printed)
         self.assertNotIn("1 files", printed)
 
     def test_the_default_set_option_refuses_an_output_folder_with_anything_else_and_removes_nothing(self):
-        for foreign in ("readme.txt", "extra/y.json", "animations/nested/x.json"):
+        for foreign in ("readme.txt", "extra/y.json", "animations/nested/x.json", "animations/x.yaml",
+                        "animations/notes.txt", "playlists/Upper.json", "play/.hidden.json"):
             with self.subTest(foreign=foreign):
                 code, out, printed, err = self.image_build(("animations/old.json", foreign))
                 self.assertEqual(code, 1)
@@ -1653,7 +1654,7 @@ class DefaultSetTest(unittest.TestCase):
                     self.assertEqual(pixelart.build(source, out, False, True), 0, err.getvalue())
                 self.assertEqual(self.tree(out), ["animations", "animations/a.json"])
 
-    def test_a_file_name_over_the_limit_fails_the_upload_image_and_warns_in_the_build(self):
+    def test_a_file_name_over_the_limit_fails_every_build(self):
         name = "a" * 28  # 33 bytes with .json
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -1661,14 +1662,15 @@ class DefaultSetTest(unittest.TestCase):
         (source / "animations").mkdir(parents=True)
         for animation in (name, "b" * 27):
             (source / "animations" / f"{animation}.yaml").write_text(self.ANIMATION)
-        for default_set_only, expected in ((False, 0), (True, 1)):
+        for default_set_only in (False, True):
             with self.subTest(default_set_only=default_set_only):
                 out = Path(tmp.name) / f"out{int(default_set_only)}"
                 with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as err:
-                    self.assertEqual(pixelart.build(source, out, False, default_set_only), expected)
+                    self.assertEqual(pixelart.build(source, out, False, default_set_only), 1)
                 self.assertIn(f"animations/{name}.json: a file name of the board is at most 32 bytes", err.getvalue())
                 self.assertNotIn("b" * 27, err.getvalue())
-                self.assertIn("error" if default_set_only else "warning", err.getvalue())
+                self.assertIn("pixelart: error:", err.getvalue())
+                self.assertNotIn("warning", err.getvalue())
         self.assertEqual(pixelart.long_names([f"animations/{'b' * 27}.json", f"animations/{name}.json"]),
                          [f"animations/{name}.json"])
 
