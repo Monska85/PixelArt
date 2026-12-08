@@ -318,11 +318,12 @@ class DownloadTest(unittest.TestCase):
             asked.append(body["cmd"])
             if body["cmd"] == "info":
                 return INFO
-            return {"ok": True, "entries": [{"id": "x", "size": 0}], "more": False}
+            return {"ok": True, "entries": [{"id": "x", "size": 0}, {"id": "lost"}], "more": False}
 
-        with self.assertRaises(pixelart.BoardError) as e:
-            pixelart.download(pixelart.Board(Responder(handler)), "animation", "x")
-        self.assertIn("cannot read animation 'x'", str(e.exception))
+        for file_id in ("x", "lost"):
+            with self.assertRaises(pixelart.BoardError, msg=file_id) as e:
+                pixelart.download(pixelart.Board(Responder(handler)), "animation", file_id)
+            self.assertIn(f"cannot read animation '{file_id}'", str(e.exception))
         self.assertNotIn("get", asked)
 
     def test_more_bytes_than_the_reported_size_stop_the_download(self):
@@ -1554,7 +1555,7 @@ class MemoryCostTest(unittest.TestCase):
 
 class RunBoardTest(unittest.TestCase):
     def test_a_reply_with_a_missing_field_is_one_error(self):
-        responder = Responder(serve({"ok": True, "entries": [{"id": "x"}], "more": False}))
+        responder = Responder(serve({"ok": True, "entries": [{"size": 0, "sha256": "0" * 64}], "more": False}))
         responder.close = mock.Mock()
         args = types.SimpleNamespace(port="/dev/null", ws=None, token=None, board_command="get", kind="animation", id="x",
                                      output=None)

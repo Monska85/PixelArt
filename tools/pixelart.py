@@ -1247,10 +1247,10 @@ def download(board, kind, file_id):
     entry = next((e for e in board.entries(kind) if e["id"] == file_id), None)
     if entry is None:
         raise BoardError(f"not_found: no {kind} '{file_id}' on the board")
-    size, limit = entry["size"], board.limits.get(kind)
     if "sha256" not in entry:
         # A list entry without sha256 is a file the board cannot read (protocol v1, list).
         raise BoardError(f"the board cannot read {kind} '{file_id}': it lists no SHA-256 for it")
+    size, limit = entry.get("size"), board.limits.get(kind)
     if not is_count(size):
         raise BoardError(f"the board reports an invalid size for {kind} '{file_id}'")
     # The protocol's maximum caps what the board names: a larger limit is not one a client accepts.
