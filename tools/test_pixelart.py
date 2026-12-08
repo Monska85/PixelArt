@@ -1365,6 +1365,40 @@ class BuildStaleOutputTest(unittest.TestCase):
             self.assertEqual(files, ["playlists/keep.json", "playlists/notes.txt"])
             self.assertIn("removed 5 stale", printed)
 
+    def test_a_link_at_an_output_file_is_replaced_and_its_target_stays_unchanged(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source, out, outside = Path(folder) / "src", Path(folder) / "out", Path(folder) / "outside"
+            (source / "playlists").mkdir(parents=True)
+            (source / "playlists" / "keep.yaml").write_text(self.PLAYLIST)
+            (out / "playlists").mkdir(parents=True)
+            outside.mkdir()
+            for name in ("keep", "stale"):
+                (outside / f"{name}.json").write_text("original")
+                (out / "playlists" / f"{name}.json").symlink_to(outside / f"{name}.json")
+            self.assertEqual(self.run_build(source, out)[0], 0)
+            self.assertFalse((out / "playlists" / "keep.json").is_symlink())
+            self.assertIn("pixelart-playlist/1", (out / "playlists" / "keep.json").read_text())
+            self.assertFalse((out / "playlists" / "stale.json").is_symlink())
+            self.assertEqual([(outside / f"{name}.json").read_text() for name in ("keep", "stale")],
+                             ["original", "original"])
+
+    def test_a_board_folder_that_is_a_link_is_refused_and_its_target_stays_unchanged(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source, out, outside = Path(folder) / "src", Path(folder) / "out", Path(folder) / "outside"
+            (source / "playlists").mkdir(parents=True)
+            (source / "playlists" / "keep.yaml").write_text(self.PLAYLIST)
+            out.mkdir()
+            outside.mkdir()
+            (outside / "other.json").write_text("original")
+            (out / "playlists").symlink_to(outside)
+            err = io.StringIO()
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+                self.assertEqual(pixelart.build(source, out, False), 1)
+            self.assertIn("playlists as a link", err.getvalue())
+            self.assertEqual(pixelart.remove_stale_outputs(out, set()), 0)
+            self.assertEqual(sorted(p.name for p in outside.iterdir()), ["other.json"])
+            self.assertEqual((outside / "other.json").read_text(), "original")
+
 
 class BuildPlayTest(unittest.TestCase):
     SCHEDULE = "format: pixelart-schedule/1\nfallback: [default]\n"
@@ -1622,6 +1656,22 @@ class DefaultSetTest(unittest.TestCase):
                 self.assertIn(foreign, self.tree(out))
                 self.assertNotIn("animations/a.json", self.tree(out))
 
+    def test_the_default_set_option_refuses_a_link_in_a_board_folder_and_leaves_its_target_unchanged(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        source, out, outside = Path(tmp.name) / "src", Path(tmp.name) / "out", Path(tmp.name) / "outside.json"
+        (source / "animations").mkdir(parents=True)
+        (source / "animations" / "a.yaml").write_text(self.ANIMATION)
+        (out / "animations").mkdir(parents=True)
+        outside.write_text("original")
+        (out / "animations" / "a.json").symlink_to(outside)
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(pixelart.build(source, out, False, True), 1)
+        self.assertIn("animations/a.json", err.getvalue())
+        self.assertIn("Nothing was removed", err.getvalue())
+        self.assertTrue((out / "animations" / "a.json").is_symlink())
+        self.assertEqual(outside.read_text(), "original")
+
     def test_the_build_refuses_an_output_folder_that_is_the_source_holds_it_or_is_in_it(self):
         code, out, printed, err = self.image_build(source_is_out=True)
         self.assertEqual(code, 1)
@@ -1710,11 +1760,29 @@ class ImageCheckTest(unittest.TestCase):
         self.assertEqual((code, err), (0, ""))
         self.assertIn("with all 2 files", printed)
 
+    def test_a_file_name_that_holds_error_passes(self):
+        files = ["animations/error-glitch.json", "animations/terror.json"]
+        for relative in files:
+            (self.out / relative).write_text("{}")
+        tool = self.tool("".join(f"/{relative}\n" for relative in files),
+                         "<dir>\t/animations\tdate\n" + "".join(f"3\t/{relative}\tdate\n" for relative in files))
+        with mock.patch.dict("os.environ", {"PIXELART_MKLITTLEFS": tool}), \
+                contextlib.redirect_stdout(io.StringIO()) as printed, contextlib.redirect_stderr(io.StringIO()) as err:
+            code = pixelart.check_image(self.out, files, 983040)
+        self.assertEqual((code, err.getvalue()), (0, ""))
+        self.assertIn("with all 2 files", printed.getvalue())
+
     def test_an_error_of_mklittlefs_fails_even_with_exit_status_0(self):
         code, printed, err = self.check(self.tool("error adding file!\nError for adding content from animations!\n",
                                                   self.LISTING))
         self.assertEqual(code, 1)
         self.assertIn("Error for adding content from animations!", err)
+
+    def test_a_warning_of_mklittlefs_fails(self):
+        code, printed, err = self.check(self.tool("/animations/a.json\nlfs warn:475: No more free space 20\n",
+                                                  self.LISTING))
+        self.assertEqual(code, 1)
+        self.assertIn("No more free space", err)
 
     def test_an_image_that_lacks_a_counted_file_fails(self):
         code, printed, err = self.check(self.tool("", "<dir>\t/animations\tdate\n3\t/animations/a.json\tdate\n"))

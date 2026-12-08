@@ -721,9 +721,17 @@ def build_play_file(source, out, built, validator):
     print_diagnostics(str(path), diagnostics, sys.stderr)
     if diagnostics.has_errors():
         return 1, 0
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_bytes(data)
+    write_output(target, data)
     return 0, 1
+
+
+def write_output(target, data):
+    """Writes <data> to the output file <target>, replacing a link found there instead of writing through it, so the
+    build never changes a file outside <out>."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if target.is_symlink():
+        target.unlink()
+    target.write_bytes(data)
 
 
 def remove_stale_outputs(out, outputs):
@@ -732,6 +740,8 @@ def remove_stale_outputs(out, outputs):
     then exactly the build of the content. Returns how many files it removed."""
     removed = 0
     for folder in BOARD_FOLDERS:
+        if (out / folder).is_symlink():  # check_folders() refuses it; never remove files in the folder it links to
+            continue
         for path in sorted((out / folder).glob("*.json")):
             if f"{folder}/{path.name}" not in outputs:
                 path.unlink()
@@ -740,13 +750,18 @@ def remove_stale_outputs(out, outputs):
 
 
 def check_folders(source, out, image):
-    """The errors that keep the build from writing to <out>: an <out> that is <source>, holds it or is in it, and for
-    the upload <image> an <out> that holds anything but the board's folders (BOARD_FOLDERS) and the files directly in
-    them named <id>.json with an ID of ID_PATTERN, the only things the build removes. Checked before the build writes
-    or removes anything."""
+    """The errors that keep the build from writing to <out>: an <out> that is <source>, holds it or is in it, a board
+    folder of <out> that is a link, through which the build would write and remove files elsewhere, and for the upload
+    <image> an <out> that holds anything but the board's folders (BOARD_FOLDERS) and the files directly in them named
+    <id>.json with an ID of ID_PATTERN, links excluded, the only things the build removes. Checked before the build
+    writes or removes anything."""
     source, out = source.resolve(), out.resolve()
     if out == source or source.is_relative_to(out) or out.is_relative_to(source):
         return [f"--out {out} is --source {source}, holds it or is in it: choose a folder apart from the sources"]
+    linked = [folder for folder in BOARD_FOLDERS if (out / folder).is_symlink()]
+    if linked:
+        return [f"--out {out} holds {', '.join(linked)} as a link to another folder, through which the build would "
+                "write and remove files there. Nothing was removed: replace the link with a folder"]
     if not image or not out.exists():
         return []
     if not out.is_dir():
@@ -756,13 +771,14 @@ def check_folders(source, out, image):
         if path.name not in BOARD_FOLDERS or path.is_symlink() or not path.is_dir():
             foreign.append(path)
             continue
-        foreign.extend(child for child in sorted(path.iterdir()) if child.is_dir() or not is_board_file(child.name))
+        foreign.extend(child for child in sorted(path.iterdir())
+                       if child.is_symlink() or child.is_dir() or not is_board_file(child.name))
     if not foreign:
         return []
     listed = ", ".join(str(path.relative_to(out)) for path in foreign[:5]) + (", ..." if len(foreign) > 5 else "")
     return [f"--out {out} holds {listed}, which the upload image does not: it may hold only the folders "
-            f"{', '.join(BOARD_FOLDERS)} and files named <id>.json directly in them. Nothing was removed: choose an "
-            "empty or new folder, or move these away"]
+            f"{', '.join(BOARD_FOLDERS)} and files, not links, named <id>.json directly in them. Nothing was removed: "
+            "choose an empty or new folder, or move these away"]
 
 
 def is_board_file(name):
@@ -823,7 +839,9 @@ def check_image(out, files, size):
             print(f"pixelart: {tool}: {e}", file=sys.stderr)
             return 1
     output = (made.stdout + made.stderr).strip()
-    if made.returncode != 0 or re.search("error", output, re.IGNORECASE):
+    # mklittlefs -c prints the path of every file it adds, starting with /, and exits with 0 even when a file does not
+    # fit ("error adding file!"): any other line is one of its errors or warnings
+    if made.returncode != 0 or any(line and not line.startswith("/") for line in output.splitlines()):
         print(f"pixelart: mklittlefs could not build the image of {out} (status {made.returncode}):\n{output}",
               file=sys.stderr)
         return 1
@@ -918,22 +936,20 @@ def build(source, out, use_schema, default_set_only=False, partitions=PARTITIONS
                     errors += 1
                     continue
             target = out / kind / f"{name}.json"
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(data)
+            write_output(target, data)
             built.setdefault(kind, []).append(name)
             outputs.add(f"{kind}/{name}.json")
             written += 1
             if is_v2:
                 target = out / "schedules-v2" / f"{name}.json"
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(data)
+                write_output(target, data)
                 outputs.add(f"schedules-v2/{name}.json")
                 written += 1
                 legacy = dict(document)
                 legacy["format"] = SCHEDULE_FORMAT
                 legacy["entries"] = [{key: value for key, value in entry.items() if key != "hours"}
                                      for entry in document.get("entries", [])]
-                (out / kind / f"{name}.json").write_bytes(compact_json(legacy))
+                write_output(out / kind / f"{name}.json", compact_json(legacy))
     failed, wrote = build_play_file(source, out, built, play_validator)
     errors += failed
     written += wrote
