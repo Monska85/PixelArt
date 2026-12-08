@@ -1,5 +1,5 @@
 {
-  "description": "list gives a file whose size cannot be read with size 0 and nothing else, and delete still removes it by its ID",
+  "description": "list gives a file whose size cannot be read with size 0 and nothing else, and delete removes it by its ID while the board can still reach it",
   "files": {
     "animations/keep.json": "{\"format\":\"pixelart/1\",\"name\":\"One\",\"canvas\":{\"width\":16,\"height\":16},\"sprites\":{\"dot\":{\"points\":[[7,7,\"#ff0000\"]]}},\"timeline\":[{\"show\":[\"dot\"]}]}",
     "animations/lost.json": "{\"format\":\"pixelart/1\",\"name\":\"One\",\"canvas\":{\"width\":16,\"height\":16},\"sprites\":{\"dot\":{\"points\":[[7,7,\"#ff0000\"]]}},\"timeline\":[{\"show\":[\"dot\"]}]}"
