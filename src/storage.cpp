@@ -2,10 +2,13 @@
 
 #include "storage.h"
 
+#include <file_space.h>
 #include <pixel_codec.h>
 
 #include <algorithm>
 #include <new>
+
+static_assert(storage::BLOCK_SIZE == pixelart::FILE_BLOCK_SIZE, "one block size for the file system");
 
 #ifdef PIXELART_SIM
 
@@ -117,7 +120,7 @@ size_t used_bytes()
   std::error_code ec;
   for (fs::recursive_directory_iterator it(sim::data_dir(), ec), end; !ec && it != end; it.increment(ec))
     if (it->is_regular_file(ec))
-      used += (size_t)(it->file_size(ec) + BLOCK_SIZE - 1) / BLOCK_SIZE * BLOCK_SIZE;
+      used += pixelart::file_space((size_t)it->file_size(ec));
   return used;
 }
 

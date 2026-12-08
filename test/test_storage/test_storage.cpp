@@ -4,6 +4,7 @@
 // imposes, and the listing and reading calls the protocol builds on.
 // Run with: pio test -e native_test (or make test)
 
+#include <file_space.h>
 #include <sim.h>
 #include <unity.h>
 
@@ -102,6 +103,26 @@ static void test_a_folder_is_missing_for_read_and_open_and_is_not_removed()
   TEST_ASSERT_TRUE(fs::is_directory(data.root / "animations" / "x.json"));
 }
 
+static void test_a_file_takes_whole_blocks_with_its_skip_list_pointers()
+{
+  // Block 1 holds 1 pointer (4,092 bytes), block 2 holds 2 (4,088), block 3 holds 1 (4,092), block 4 holds 3 (4,084).
+  const size_t boundaries[][2] = {{0, 0},     {1, 1},     {4096, 1},  {4097, 2},  {8188, 2},  {8189, 3}, {8192, 3},
+                                  {12276, 3}, {12277, 4}, {16368, 4}, {16369, 5}, {20452, 5}, {20453, 6}};
+  for (const auto &b : boundaries)
+    TEST_ASSERT_EQUAL_MESSAGE(b[1] * storage::BLOCK_SIZE, pixelart::file_space(b[0]), std::to_string(b[0]).c_str());
+}
+
+static void test_used_space_counts_the_blocks_of_every_file()
+{
+  sim::reset();
+  TempData data("used");
+  data.write("animations/a.json", std::string(8188, 'x'));
+  data.write("animations/b.json", std::string(8189, 'x'));
+  data.write("playlists/p.json", "");
+  // 2 blocks, 3 blocks and none for the empty file.
+  TEST_ASSERT_EQUAL(5 * storage::BLOCK_SIZE, storage::used_bytes());
+}
+
 int main()
 {
   UNITY_BEGIN();
@@ -110,5 +131,7 @@ int main()
   RUN_TEST(test_reader_read_all_reports_what_storage_read_reports);
   RUN_TEST(test_exists_size_and_remove_of_a_missing_file);
   RUN_TEST(test_a_folder_is_missing_for_read_and_open_and_is_not_removed);
+  RUN_TEST(test_a_file_takes_whole_blocks_with_its_skip_list_pointers);
+  RUN_TEST(test_used_space_counts_the_blocks_of_every_file);
   return UNITY_END();
 }

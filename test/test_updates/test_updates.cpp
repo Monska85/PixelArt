@@ -1486,13 +1486,16 @@ static void test_an_animation_replacement_counts_the_blocks_its_old_copy_frees()
   // Same block count, 4,096 bytes free: room for the new copy next to the old one, and the swap adds no block.
   TEST_ASSERT_TRUE(replace_animation(4000, 100, 4096) == Error::None);
   // Smaller in blocks: never held back by the reserve either.
-  TEST_ASSERT_TRUE(replace_animation(4096, 8192, 4096) == Error::None);
+  TEST_ASSERT_TRUE(replace_animation(4096, 8188, 4096) == Error::None);
   // The new copy needs its own blocks next to the old one, whatever the swap frees.
   TEST_ASSERT_TRUE(replace_animation(4000, 100, 4095) == Error::NoSpace);
-  TEST_ASSERT_TRUE(replace_animation(4097, 8192, 4096) == Error::NoSpace);
+  TEST_ASSERT_TRUE(replace_animation(4097, 8188, 4096) == Error::NoSpace);
   // Growing by one block: the free space after the swap (free + old - new) must be at least 32 KiB.
-  TEST_ASSERT_TRUE(replace_animation(8192, 4096, 32768 + 4096) == Error::None);
-  TEST_ASSERT_TRUE(replace_animation(8192, 4096, 32768 + 4095) == Error::NoSpace);
+  TEST_ASSERT_TRUE(replace_animation(8188, 4096, 32768 + 4096) == Error::None);
+  TEST_ASSERT_TRUE(replace_animation(8188, 4096, 32768 + 4095) == Error::NoSpace);
+  // 8,189 bytes take 3 blocks, the second block's pointer included: growing by two blocks.
+  TEST_ASSERT_TRUE(replace_animation(8189, 4096, 32768 + 8192) == Error::None);
+  TEST_ASSERT_TRUE(replace_animation(8189, 4096, 32768 + 8191) == Error::NoSpace);
   // A new animation counts no old copy.
   TEST_ASSERT_TRUE(replace_animation(4096, 0, 32768 + 4096) == Error::None);
   TEST_ASSERT_TRUE(replace_animation(4096, 0, 32768 + 4095) == Error::NoSpace);
