@@ -83,6 +83,9 @@ FILES_PARTITION = "spiffs"
 BLOCK_SIZE = 4096  # a LittleFS block: every stored file takes at least one
 POINTER_SIZE = 4  # a LittleFS block address, stored at the start of every block of a file after the first
 SUPERBLOCK_BLOCKS = 2
+# The free space an update keeps after it stores an animation that adds blocks: 8 blocks (32 KiB). It equals
+# ANIMATION_RESERVE in lib/PixelUpdate/src/updater.cpp (docs/board/wifi-and-updates-v1.md#animation-updates).
+INSTALL_RESERVE_BLOCKS = 8
 DIRECTORY_BLOCKS = 2  # a LittleFS folder is a chain of metadata pairs of two blocks each
 # The fewest entries a metadata pair holds, counted as BLOCK_SIZE / 256: a pair is a log of commits, LittleFS pads every
 # commit to the 256-byte program size (mklittlefs as PlatformIO runs it, -p 256, and the board), and a new file is at
@@ -1098,15 +1101,16 @@ def folder_pairs(entries):
 
 def blocks_needed(out, files):
     """The blocks the files take on the board, with a margin: the LittleFS superblock, the metadata pairs of the root
-    and of each folder, one more pair for every ENTRIES_PER_PAIR entries, and the largest file again, because an
-    installation keeps the new file next to the old."""
+    and of each folder, one more pair for every ENTRIES_PER_PAIR entries, and room for one installation: the largest
+    file again, because an installation keeps the new file next to the old, and at least INSTALL_RESERVE_BLOCKS, because
+    an update stores an animation only when that much stays free after it."""
     sizes = [file_blocks((out / relative).stat().st_size) for relative in files]
     folders = {}
     for relative in files:
         folder = relative.split("/")[0]
         folders[folder] = folders.get(folder, 0) + 1
     pairs = folder_pairs(len(folders)) + sum(folder_pairs(entries) for entries in folders.values())
-    margin = SUPERBLOCK_BLOCKS + DIRECTORY_BLOCKS * pairs + max(sizes, default=0)
+    margin = SUPERBLOCK_BLOCKS + DIRECTORY_BLOCKS * pairs + max(max(sizes, default=0), INSTALL_RESERVE_BLOCKS)
     return sum(sizes) + margin
 
 

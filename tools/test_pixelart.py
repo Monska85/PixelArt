@@ -1847,14 +1847,14 @@ class SpaceBudgetTest(unittest.TestCase):
             with self.subTest(size=size):
                 self.assertEqual(pixelart.file_blocks(size), blocks)
 
-    def test_the_margin_counts_the_superblock_each_folder_and_the_largest_file(self):
-        # Files: 1 + 3 + 1 blocks. Margin: superblock 2, root and 2 folders 6, largest file 3
+    def test_the_margin_counts_the_superblock_each_folder_and_the_install_reserve(self):
+        # Files: 1 + 3 + 1 blocks. Margin: superblock 2, root and 2 folders 6, the reserve of 8 over the largest file 3
         out = self.folder / "out"
         for relative, size in (("playlists/p.json", 10), ("animations/a.json", 9000), ("animations/b.json", 4096)):
             (out / relative).parent.mkdir(parents=True, exist_ok=True)
             (out / relative).write_bytes(b"x" * size)
         files = ["playlists/p.json", "animations/a.json", "animations/b.json"]
-        self.assertEqual(pixelart.blocks_needed(out, files), 5 + 2 + 6 + 3)
+        self.assertEqual(pixelart.blocks_needed(out, files), 5 + 2 + 6 + 8)
 
     def test_a_folder_takes_one_more_metadata_pair_for_every_16_entries(self):
         self.assertEqual([pixelart.folder_pairs(n) for n in (0, 1, 16, 17, 32, 33, 300)], [1, 1, 1, 2, 2, 3, 19])
@@ -1864,21 +1864,34 @@ class SpaceBudgetTest(unittest.TestCase):
         for index in range(17):
             (out / "animations" / f"a{index}.json").write_bytes(b"x" * 10)
             files.append(f"animations/a{index}.json")
-        # Files: 17 blocks. Margin: superblock 2, root 2, animations 2 pairs 4, largest file 1
-        self.assertEqual(pixelart.blocks_needed(out, files), 17 + 2 + 2 + 4 + 1)
-        self.assertEqual(pixelart.blocks_needed(out, files[:16]), 16 + 2 + 2 + 2 + 1)
+        # Files: 17 blocks. Margin: superblock 2, root 2, animations 2 pairs 4, the reserve 8
+        self.assertEqual(pixelart.blocks_needed(out, files), 17 + 2 + 2 + 4 + 8)
+        self.assertEqual(pixelart.blocks_needed(out, files[:16]), 16 + 2 + 2 + 2 + 8)
 
     def test_a_set_that_fits_passes_with_one_line(self):
-        # 2 files of 1 block, margin 2 + 6 + 1: 11 blocks, exactly a partition of 44 KiB
-        code, printed, err = self.check([100, 100], "44K")
+        # 2 files of 1 block, margin 2 + 6 + 8: 18 blocks, exactly a partition of 72 KiB
+        code, printed, err = self.check([100, 100], "72K")
         self.assertEqual((code, err), (0, ""))
-        self.assertEqual(printed, "pixelart: the default set (2 files) uses 44 KiB of 44 KiB, margin included\n")
+        self.assertEqual(printed, "pixelart: the default set (2 files) uses 72 KiB of 72 KiB, margin included\n")
 
     def test_a_set_over_the_partition_fails_with_used_available_and_overflow(self):
-        code, printed, err = self.check([100, 100], "40K")
+        code, printed, err = self.check([100, 100], "68K")
         self.assertEqual((code, printed), (1, ""))
-        self.assertIn("needs 44 KiB", err)
-        self.assertIn("the 40 KiB of the board's file partition: 4 KiB over", err)
+        self.assertIn("needs 72 KiB", err)
+        self.assertIn("the 68 KiB of the board's file partition: 4 KiB over", err)
+
+    def test_the_margin_keeps_the_install_reserve_over_a_smaller_largest_file(self):
+        # Files: 1 + 3 blocks. With the largest file (3) as margin the set would need 15 blocks (60 KiB); an update keeps
+        # 8 blocks free after an animation, so the margin is 2 + 6 + 8 and the set needs 20 blocks (80 KiB)
+        self.assertEqual(self.check([100, 9000], "80K")[0], 0)
+        code, _, err = self.check([100, 9000], "76K")
+        self.assertEqual(code, 1)
+        self.assertIn("needs 80 KiB", err)
+
+    def test_the_margin_is_the_largest_file_when_it_is_over_the_install_reserve(self):
+        # 40,000 bytes take 10 blocks (9 hold 36,804). Files: 1 + 10, margin 2 + 6 + 10: 29 blocks (116 KiB)
+        self.assertEqual(self.check([100, 40000], "116K")[0], 0)
+        self.assertEqual(self.check([100, 40000], "112K")[0], 1)
 
     def test_the_build_fails_when_the_default_set_does_not_fit_but_not_for_the_rest_of_the_catalog(self):
         source, out = self.folder / "src", self.folder / "out"
@@ -1888,8 +1901,8 @@ class SpaceBudgetTest(unittest.TestCase):
             (source / "animations" / f"{name}.yaml").write_text("format: pixelart/1\npad: '" + "x" * 5000 + "'\n")
         (source / "playlists" / "default.yaml").write_text("format: pixelart-playlist/1\ncanvas: {width: 16, height: 16}\n"
                                                               "items: [{animation: a}]\n")
-        # Default set: a (2 blocks) and default (1), margin 2 + 6 + 2: 13 blocks. The whole catalog would need 19
-        for partition, expected in (("52K", 0), ("48K", 1)):
+        # Default set: a (2 blocks) and default (1), margin 2 + 6 + 8: 19 blocks. The whole catalog would need 25
+        for partition, expected in (("76K", 0), ("72K", 1)):
             with self.subTest(partition=partition):
                 with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as err:
                     code = pixelart.build(source, out, False, partitions=self.partitions(partition))
@@ -1918,11 +1931,11 @@ class SpaceBudgetTest(unittest.TestCase):
             (source / "animations" / f"{name}.yaml").write_text("format: pixelart/1\npad: '" + "x" * 5000 + "'\n")
         (source / "playlists" / "default.yaml").write_text("format: pixelart-playlist/1\ncanvas: {width: 16, height: 16}\n"
                                                               "items: [{animation: a}]\n")
-        # Default set: 13 blocks (52 KiB). Whole catalog: a to d (2 blocks each) and default (1), margin 2 + 6 + 2: 19
+        # Default set: 19 blocks (76 KiB). Whole catalog: a to d (2 blocks each) and default (1), margin 2 + 6 + 8: 25
         for partition, animations, line in (
-                ("76K", ["a.json", "b.json", "c.json", "d.json"],
+                ("100K", ["a.json", "b.json", "c.json", "d.json"],
                  "the whole catalog (5 files) fits the board's file partition: "),
-                ("72K", ["a.json"], "the whole catalog (5 files) does not fit the board's file partition: ")):
+                ("96K", ["a.json"], "the whole catalog (5 files) does not fit the board's file partition: ")):
             with self.subTest(partition=partition):
                 with contextlib.redirect_stdout(io.StringIO()) as printed, contextlib.redirect_stderr(io.StringIO()) as err:
                     code = pixelart.build(source, out, False, True, self.partitions(partition))
