@@ -26,9 +26,9 @@ constexpr size_t MAX_VERSION_SIZE = 64;
 // same reserve.
 constexpr size_t ANIMATION_RESERVE = 8 * pixelart::FILE_BLOCK_SIZE;
 static_assert(ANIMATION_RESERVE == 32 * 1024, "the reserve the specification gives");
-static_assert(2 * std::max({pixelart::MAX_PLAYLIST_FILE_SIZE, pixelart::MAX_SCHEDULE_FILE_SIZE,
-                            pixelart::MAX_PLAY_FILE_SIZE}) <= ANIMATION_RESERVE,
-              "two of the largest small files fit the reserve by size");
+constexpr size_t LARGEST_SMALL_FILE =
+    std::max({pixelart::MAX_PLAYLIST_FILE_SIZE, pixelart::MAX_SCHEDULE_FILE_SIZE, pixelart::MAX_PLAY_FILE_SIZE});
+static_assert(2 * LARGEST_SMALL_FILE <= ANIMATION_RESERVE, "two of the largest small files fit the reserve by size");
 
 struct LargeWork
 {
