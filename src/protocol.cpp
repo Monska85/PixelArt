@@ -4,6 +4,7 @@
 
 #include <Arduino.h>
 #include <ArduinoJson.h>
+#include <file_space.h>
 #include <net_auth.h>
 #include <pixel_codec.h>
 #include <pixelart_engine.h>
@@ -648,7 +649,7 @@ Status cmd_put_begin(JsonObjectConst request, JsonDocument &)
   if (size > size_limit(kind))
     return fail("too_large", "size is over " + std::to_string(size_limit(kind)) + " bytes");
 
-  size_t needed = (size + storage::BLOCK_SIZE - 1) / storage::BLOCK_SIZE * storage::BLOCK_SIZE;
+  size_t needed = pixelart::file_space(size);
   size_t total = storage::total_bytes(), used = storage::used_bytes();
   if (total < used || total - used < needed)
     return fail("no_space", "not enough free space");

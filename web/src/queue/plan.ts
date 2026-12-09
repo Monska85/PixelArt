@@ -4,16 +4,7 @@
 // what a file needs (missing, identical, different), which animations a playlist brings, how much space a batch
 // needs, in which order files go, and what became of them. The caller reads the board and sends the files.
 
-import {
-  isArray,
-  isObject,
-  MAX_PLAY_FILE_SIZE,
-  MAX_PLAYLIST_FILE_SIZE,
-  MAX_SCHEDULE_FILE_SIZE,
-  parseStrictJson,
-  PLAYLIST_JSON_DEPTH,
-  type Diagnostic,
-} from "../engine";
+import { isArray, isObject, parseStrictJson, PLAYLIST_JSON_DEPTH, type Diagnostic } from "../engine";
 import { sameSha, type Entry, type Kind, type WireDiagnostic } from "../protocol";
 import type { Manifest, Published } from "../release/manifest";
 
@@ -126,7 +117,26 @@ export function resolveAnimations(files: QueueFile[], stored: StoredFiles, libra
 /** The board allocates space in blocks of this many bytes (`storage::BLOCK_SIZE`). */
 export const BLOCK_SIZE = 4096;
 
-export const blocksOf = (size: number): number => Math.ceil(size / BLOCK_SIZE) * BLOCK_SIZE;
+/** A LittleFS block address. */
+const POINTER_SIZE = 4;
+
+/**
+ * The bytes a file of `size` bytes takes on the board, in whole blocks: 0 for an empty file, else the fewest blocks that
+ * hold it. A file is a CTZ skip-list: block n, for n of 1 or more, starts with ctz(n) + 1 pointers, so k blocks hold
+ * k * BLOCK_SIZE - POINTER_SIZE * (2(k - 1) - popcount(k - 1)) bytes (littlefs DESIGN.md, CTZ skip-lists). 8,188 bytes
+ * take 2 blocks, 8,189 take 3. The board counts the same (`pixelart::file_space`).
+ */
+export function blocksOf(size: number): number {
+  if (size <= 0) return 0;
+  let blocks = 1;
+  for (;;) {
+    const links = blocks - 1;
+    let ones = 0;
+    for (let bits = links; bits !== 0; bits &= bits - 1) ones++;
+    if (blocks * BLOCK_SIZE - POINTER_SIZE * (2 * links - ones) >= size) return blocks * BLOCK_SIZE;
+    blocks++;
+  }
+}
 
 export interface SpaceCheck {
   /** Bytes the files need, in whole blocks. */
@@ -181,11 +191,11 @@ export function installOrder<T extends { file: QueueFile }>(entries: T[]): T[] {
 }
 
 /**
- * The free space an installed animation must leave, as the board's own updates keep it: room for the largest playlist,
- * schedule or play file next to its old copy while it is replaced, and the same again for a new one (2 x 16 KiB).
+ * The free space an installed animation must leave, as the board's own updates keep it (`ANIMATION_RESERVE` in
+ * lib/PixelUpdate/src/updater.cpp): 8 blocks, room for about two of the largest playlists, schedules or play files
+ * (16 KiB each).
  */
-export const ANIMATION_RESERVE =
-  2 * blocksOf(Math.max(MAX_PLAYLIST_FILE_SIZE, MAX_SCHEDULE_FILE_SIZE, MAX_PLAY_FILE_SIZE));
+export const ANIMATION_RESERVE = 8 * BLOCK_SIZE;
 
 /**
  * Plays the sends in order against the free space, in 4,096-byte blocks, and leaves out each animation the board's
