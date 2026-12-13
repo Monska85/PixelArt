@@ -2,7 +2,7 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { loadAnimation, loadPlaylist, loadSchedule } from "../src/engine";
+import { isObject, loadAnimation, loadPlaylist, loadSchedule } from "../src/engine";
 import { readYaml } from "../src/yaml/read";
 import { jsonBytes, pythonFloat, writeJson } from "../src/yaml/writeJson";
 import { writeYaml } from "../src/yaml/writeYaml";
@@ -21,9 +21,12 @@ describe("repository files", () => {
     it(`${kind} has sources`, () => expect(sources.length).toBeGreaterThan(0));
     it.each(sources)(`${kind}/%s converts to the bytes of make data`, (name) => {
       const id = name.replace(/\.ya?ml$/, "");
-      const board = `${REPO}data/${kind}/${id}.json`;
+      const value = read(readFileSync(`${REPO}content/${kind}/${name}`, "utf8"));
+      // The build writes a format 2 schedule to data/schedules-v2/, where the board keeps it.
+      const v2 = kind === "schedules" && isObject(value) && value.get("format") === "pixelart-schedule/2";
+      const board = `${REPO}data/${v2 ? "schedules-v2" : kind}/${id}.json`;
       expect(existsSync(board), `${board} is missing: run make data`).toBe(true);
-      const converted = jsonBytes(read(readFileSync(`${REPO}content/${kind}/${name}`, "utf8")));
+      const converted = jsonBytes(value);
       expect(Buffer.from(converted).equals(readFileSync(board))).toBe(true);
     });
     it.each(sources)(`${kind}/%s survives JSON to YAML and back`, (name) => {
