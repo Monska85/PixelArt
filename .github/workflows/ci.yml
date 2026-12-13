@@ -198,7 +198,8 @@ jobs:
         id: smoke
         run: |
           set -eu
-          cp -r data "$RUNNER_TEMP/board-data"
+          # The image a USB upload writes: the whole catalog when it fits the board's file partition, else the default set
+          python tools/pixelart.py build --default-set --out "$RUNNER_TEMP/board-data"
           .pio/build/native/program --data "$RUNNER_TEMP/board-data" --realtime --no-files --loops 0 --ws \
             >/dev/null 2>"$RUNNER_TEMP/simulator.log" &
           simulator=$!
