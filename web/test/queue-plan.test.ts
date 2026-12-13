@@ -233,9 +233,10 @@ describe("the animation reserve", () => {
     expect(ids(reserveSpace(shrinks, { total: 65536, used: 61440 }).noSpace)).toEqual(["a"]);
   });
 
-  it("keeps room for two of the largest playlists, schedules or play files by size, as the board does", () => {
+  it("keeps room for one of the largest playlists, schedules or play files in blocks, as the board does", () => {
     const largest = Math.max(MAX_PLAYLIST_FILE_SIZE, MAX_SCHEDULE_FILE_SIZE, MAX_PLAY_FILE_SIZE);
-    expect(2 * largest).toBeLessThanOrEqual(ANIMATION_RESERVE);
+    expect(blocksOf(largest)).toBe(5 * BLOCK_SIZE);
+    expect(blocksOf(largest)).toBeLessThanOrEqual(ANIMATION_RESERVE);
   });
 
   it("keeps every file when the board reports no storage", () => {

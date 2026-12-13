@@ -21,14 +21,15 @@ namespace
 constexpr size_t MAX_VERSION_SIZE = 64;
 
 // The free space an animation that adds blocks must leave (docs/board/wifi-and-updates-v1.md#animation-updates): 8
-// blocks, room for about two of the largest playlists, schedules or play files (16 KiB each). The content build
+// blocks, room for one of the largest playlists, schedules or play files (16 KiB, 5 blocks) and some smaller ones. The
+// content build
 // (INSTALL_RESERVE_BLOCKS in tools/pixelart.py) and the web app (ANIMATION_RESERVE in web/src/queue/plan.ts) keep the
 // same reserve.
 constexpr size_t ANIMATION_RESERVE = 8 * pixelart::FILE_BLOCK_SIZE;
 static_assert(ANIMATION_RESERVE == 32 * 1024, "the reserve the specification gives");
 constexpr size_t LARGEST_SMALL_FILE =
     std::max({pixelart::MAX_PLAYLIST_FILE_SIZE, pixelart::MAX_SCHEDULE_FILE_SIZE, pixelart::MAX_PLAY_FILE_SIZE});
-static_assert(2 * LARGEST_SMALL_FILE <= ANIMATION_RESERVE, "two of the largest small files fit the reserve by size");
+static_assert(pixelart::file_space(LARGEST_SMALL_FILE) <= ANIMATION_RESERVE, "the largest small file fits the reserve");
 
 struct LargeWork
 {

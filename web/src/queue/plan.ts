@@ -192,8 +192,8 @@ export function installOrder<T extends { file: QueueFile }>(entries: T[]): T[] {
 
 /**
  * The free space an installed animation must leave, as the board's own updates keep it (`ANIMATION_RESERVE` in
- * lib/PixelUpdate/src/updater.cpp): 8 blocks, room for about two of the largest playlists, schedules or play files
- * (16 KiB each).
+ * lib/PixelUpdate/src/updater.cpp): 8 blocks, room for one of the largest playlists, schedules or play files (16 KiB,
+ * 5 blocks) and some smaller ones.
  */
 export const ANIMATION_RESERVE = 8 * BLOCK_SIZE;
 
