@@ -12,16 +12,20 @@ CONTENT = Path(__file__).resolve().parent.parent / "content"
 PLAYLISTS = CONTENT / "playlists"
 
 
+def animations(playlist):
+    return {item["animation"] for item in playlist["items"]}
+
+
 class DefaultPlaylistTest(unittest.TestCase):
-    def test_default_plays_the_items_of_christmas(self):
-        # A board on firmware 1.1.0 knows no schedule and plays `default`; new content uses `christmas`. The two must
-        # play the same, until removing `default` is decided on its own.
+    def test_default_plays_none_of_the_christmas_animations(self):
+        # A board on firmware 1.1.0 knows no schedule and plays `default` all year, so `default` is an all-year mix
+        # without the Christmas animations. The `seasons` schedule plays `christmas` in its season.
         default = pixelart.load_source(PLAYLISTS / "default.yaml")
         christmas = pixelart.load_source(PLAYLISTS / "christmas.yaml")
         self.assertEqual(default["name"], "Default")
-        for key in ("canvas", "items"):
-            self.assertEqual(default[key], christmas[key], key)
-        self.assertEqual(set(default) - {"name"}, set(christmas) - {"name"})
+        self.assertEqual(default["canvas"], christmas["canvas"])
+        self.assertTrue(animations(default))
+        self.assertEqual(animations(default) & animations(christmas), set())
 
 
 class DefaultSetSpaceTest(unittest.TestCase):
