@@ -1,12 +1,12 @@
 {
-  "description": "an upload needs free space for the whole file rounded up to 4,096 bytes",
+  "description": "an upload needs free space for every block the whole file takes, the block pointers of each block after the first included: with one block of three used, 8,189 bytes (3 blocks) do not fit and 8,188 bytes (2 blocks) do",
   "capacity": 12288,
   "files": {
     "animations/one.json": "{\"format\":\"pixelart/1\",\"name\":\"One\",\"canvas\":{\"width\":16,\"height\":16},\"sprites\":{\"dot\":{\"points\":[[7,7,\"#ff0000\"]]}},\"timeline\":[{\"show\":[\"dot\"]}]}"
   },
   "steps": [
     {
-      "send": "@PR 6c70750d {\"seq\":1,\"cmd\":\"put_begin\",\"kind\":\"animation\",\"id\":\"x\",\"size\":8193,\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}"
+      "send": "@PR 8762807b {\"seq\":1,\"cmd\":\"put_begin\",\"kind\":\"animation\",\"id\":\"x\",\"size\":8189,\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}"
     },
     {
       "expect": {
@@ -22,7 +22,7 @@
       }
     },
     {
-      "send": "@PR d0101ba6 {\"seq\":2,\"cmd\":\"put_begin\",\"kind\":\"animation\",\"id\":\"x\",\"size\":8192,\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}"
+      "send": "@PR 3b02eed0 {\"seq\":2,\"cmd\":\"put_begin\",\"kind\":\"animation\",\"id\":\"x\",\"size\":8188,\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}"
     },
     {
       "expect": {

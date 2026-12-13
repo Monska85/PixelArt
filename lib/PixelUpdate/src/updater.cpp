@@ -3,6 +3,7 @@
 #include "updater.h"
 
 #include "update_semver.h"
+#include <file_space.h>
 #include <pixel_codec.h>
 #include <pixelart_engine.h>
 
@@ -16,19 +17,19 @@ namespace pixelart_update
 namespace
 {
 
-// The file system allocates whole blocks (storage.h BLOCK_SIZE).
-constexpr size_t BLOCK_SIZE = 4096;
 // A firmware version fits the records of the board (firmware.h MAX_VERSION).
 constexpr size_t MAX_VERSION_SIZE = 64;
 
-constexpr size_t round_up_to_block(size_t size) { return (size + BLOCK_SIZE - 1) / BLOCK_SIZE * BLOCK_SIZE; }
-
-// The free space an animation that adds blocks must leave (docs/board/wifi-and-updates-v1.md#animation-updates): room
-// for about two of the largest playlists, schedules or play files. 2 x 16 KiB = 32 KiB.
-constexpr size_t SMALL_FILE_ROOM = round_up_to_block(
-    std::max({pixelart::MAX_PLAYLIST_FILE_SIZE, pixelart::MAX_SCHEDULE_FILE_SIZE, pixelart::MAX_PLAY_FILE_SIZE}));
-constexpr size_t ANIMATION_RESERVE = 2 * SMALL_FILE_ROOM;
+// The free space an animation that adds blocks must leave (docs/board/wifi-and-updates-v1.md#animation-updates): 8
+// blocks, room for one of the largest playlists, schedules or play files (16 KiB, 5 blocks) and some smaller ones. The
+// content build
+// (INSTALL_RESERVE_BLOCKS in tools/pixelart.py) and the web app (ANIMATION_RESERVE in web/src/queue/plan.ts) keep the
+// same reserve.
+constexpr size_t ANIMATION_RESERVE = 8 * pixelart::FILE_BLOCK_SIZE;
 static_assert(ANIMATION_RESERVE == 32 * 1024, "the reserve the specification gives");
+constexpr size_t LARGEST_SMALL_FILE =
+    std::max({pixelart::MAX_PLAYLIST_FILE_SIZE, pixelart::MAX_SCHEDULE_FILE_SIZE, pixelart::MAX_PLAY_FILE_SIZE});
+static_assert(pixelart::file_space(LARGEST_SMALL_FILE) <= ANIMATION_RESERVE, "the largest small file fits the reserve");
 
 struct LargeWork
 {
@@ -541,7 +542,7 @@ Error Updater::install_file(const PlanItem &item)
   if (!host_.free_space(free_bytes))
     return Error::StorageError;
   // The new copy is written next to the stored one, so it needs its own blocks free.
-  const size_t new_blocks = round_up_to_block(item.size);
+  const size_t new_blocks = pixelart::file_space(item.size);
   if (free_bytes < new_blocks)
     return Error::NoSpace;
   // An animation that adds blocks, counting those the rename frees, leaves room for the playlists, schedules and play
@@ -551,7 +552,7 @@ Error Updater::install_file(const PlanItem &item)
     size_t old_size = 0;
     if (!host_.stored_size(item.kind, item.id, old_size))
       old_size = 0; // a new file
-    const size_t old_blocks = round_up_to_block(old_size);
+    const size_t old_blocks = pixelart::file_space(old_size);
     if (new_blocks > old_blocks && free_bytes + old_blocks < new_blocks + ANIMATION_RESERVE)
       return Error::NoSpace;
   }

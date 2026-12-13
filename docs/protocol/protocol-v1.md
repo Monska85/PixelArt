@@ -494,7 +494,7 @@ A schedule is validated as the [schedule format](../format/schedule-v1.md#valida
 
 A play file is validated as the [play file format](../format/play-v1.md#validation) says: an error rejects it with `invalid_file` and its diagnostics. The board also checks the schedule or the playlists it names against the stored files: each ID that is not stored is reported as an `unknown_schedule` or `unknown_playlist` warning, and the file is still stored, because the schedule or the playlist can be uploaded afterwards. The board accepts any valid ID for a play file, and uses only `default`.
 
-The board needs free space for the whole new file while the old one still exists. It refuses an upload with `no_space` when the free space is smaller than `size` rounded up to the file system block (4,096 bytes).
+The board needs free space for the whole new file while the old one still exists. It refuses an upload with `no_space` when the free space is smaller than the blocks the file takes on the file system. The file system (LittleFS) uses blocks of 4,096 bytes, and block n of a file, for n of 1 or more, starts with ctz(n) + 1 block pointers of 4 bytes each, so k blocks hold `k * 4096 - 4 * (2 * (k - 1) - popcount(k - 1))` bytes. A file takes the fewest blocks that hold its size: 4,096 bytes take 1 block, 8,188 bytes take 2 and 8,189 bytes take 3. An empty file takes none.
 
 A complete upload of a small animation:
 
