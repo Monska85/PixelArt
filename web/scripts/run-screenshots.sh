@@ -10,6 +10,9 @@
 #   PIXELART_PYTHON   the Python whose websockets package the simulator's WebSocket bridge uses (default python3).
 #                     The container's Python has no websockets, so the package is mounted from this one.
 #
+# The Playwright image has no Python, so the script builds a local image from it that adds Ubuntu's python3 for the
+# simulator's WebSocket bridge. The browser and the fonts stay the ones of the Playwright image.
+#
 # More arguments go to Playwright, for example --grep dialog.
 #
 # The built app (web/dist) and the board files must exist: `make web-screenshots` makes them first.
@@ -47,6 +50,12 @@ websockets=$("${PIXELART_PYTHON:-python3}" -c 'import os, websockets; print(os.p
   exit 1
 }
 
+local_image=pixelart-screenshots:v$version
+docker build --quiet --tag "$local_image" - >/dev/null <<EOF
+FROM $image
+RUN apt-get update && apt-get install -y --no-install-recommends python3 && rm -rf /var/lib/apt/lists/*
+EOF
+
 exec docker run --rm --init --ipc=host \
   --user "$(id -u):$(id -g)" \
   -e HOME=/tmp \
@@ -59,5 +68,5 @@ exec docker run --rm --init --ipc=host \
   -v "$sim:/pixelart-sim:ro" \
   -v "$websockets:/pixelart-python/websockets:ro" \
   -w /work/web \
-  "$image" \
+  "$local_image" \
   npm run "$script" -- "$@"
