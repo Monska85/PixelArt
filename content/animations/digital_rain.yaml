@@ -1,0 +1,209 @@
+format: pixelart/1
+name: Digital Rain
+version: 1
+description: Green code streaks falling down the screen
+canvas: { width: 16, height: 16 }
+frame_ms: 80
+
+palette:
+  head: "#e0ffe0"
+  g1: "#40ff60"
+  g2: "#20c040"
+  g3: "#108028"
+  g4: "#063c12"
+
+sprites:
+  rain6a:
+    points:
+      head: [[0, 5]]
+      g1: [[0, 2], [0, 4]]
+      g2: [[0, 3]]
+      g3: [[0, 1]]
+  rain6b:
+    points:
+      head: [[0, 5]]
+      g1: [[0, 0], [0, 3], [0, 4]]
+      g2: [[0, 2]]
+      g3: [[0, 1]]
+  rain6c:
+    points:
+      head: [[0, 5]]
+      g1: [[0, 4]]
+      g2: [[0, 2], [0, 3]]
+      g3: [[0, 0]]
+  rain8a:
+    points:
+      head: [[0, 7]]
+      g1: [[0, 1], [0, 4], [0, 6]]
+      g2: [[0, 5]]
+      g3: [[0, 3]]
+      g4: [[0, 0]]
+  rain8b:
+    points:
+      head: [[0, 7]]
+      g1: [[0, 2], [0, 5], [0, 6]]
+      g2: [[0, 4]]
+      g3: [[0, 3]]
+      g4: [[0, 1]]
+  rain8c:
+    points:
+      head: [[0, 7]]
+      g1: [[0, 0], [0, 6]]
+      g2: [[0, 4], [0, 5]]
+      g3: [[0, 2]]
+      g4: [[0, 1]]
+  rain10a:
+    points:
+      head: [[0, 9]]
+      g1: [[0, 0], [0, 3], [0, 6], [0, 8]]
+      g2: [[0, 7]]
+      g3: [[0, 5]]
+      g4: [[0, 1], [0, 2]]
+  rain10b:
+    points:
+      head: [[0, 9]]
+      g1: [[0, 1], [0, 4], [0, 7], [0, 8]]
+      g2: [[0, 6]]
+      g3: [[0, 5]]
+      g4: [[0, 0], [0, 3]]
+  rain10c:
+    points:
+      head: [[0, 9]]
+      g1: [[0, 2], [0, 8]]
+      g2: [[0, 6], [0, 7]]
+      g3: [[0, 4]]
+      g4: [[0, 1], [0, 3]]
+  rain_slow_a:
+    parts:
+      - { sprite: rain8a, at: [0, 4] }
+      - { sprite: rain8a, at: [0, -28] }
+      - { sprite: rain8a, at: [1, 9] }
+      - { sprite: rain8a, at: [1, -23] }
+      - { sprite: rain6a, at: [1, -9] }
+      - { sprite: rain10a, at: [2, -10] }
+      - { sprite: rain8a, at: [4, -14] }
+      - { sprite: rain6a, at: [4, 3] }
+      - { sprite: rain6a, at: [4, -29] }
+      - { sprite: rain8a, at: [5, 10] }
+      - { sprite: rain8a, at: [5, -22] }
+      - { sprite: rain8a, at: [6, -1] }
+      - { sprite: rain8a, at: [6, -33] }
+      - { sprite: rain8a, at: [7, 11] }
+      - { sprite: rain8a, at: [7, -21] }
+      - { sprite: rain6a, at: [7, -3] }
+      - { sprite: rain6a, at: [7, -35] }
+      - { sprite: rain8a, at: [8, -9] }
+      - { sprite: rain8a, at: [10, -13] }
+      - { sprite: rain6a, at: [10, 1] }
+      - { sprite: rain6a, at: [10, -31] }
+      - { sprite: rain10a, at: [11, -8] }
+      - { sprite: rain10a, at: [11, -40] }
+      - { sprite: rain8a, at: [12, 10] }
+      - { sprite: rain8a, at: [12, -22] }
+      - { sprite: rain10a, at: [13, -9] }
+      - { sprite: rain6a, at: [13, 9] }
+      - { sprite: rain6a, at: [13, -23] }
+      - { sprite: rain10a, at: [15, -4] }
+      - { sprite: rain10a, at: [15, -36] }
+  rain_slow_b:
+    parts:
+      - { sprite: rain8b, at: [0, 4] }
+      - { sprite: rain8b, at: [0, -28] }
+      - { sprite: rain8b, at: [1, 9] }
+      - { sprite: rain8b, at: [1, -23] }
+      - { sprite: rain6b, at: [1, -9] }
+      - { sprite: rain10b, at: [2, -10] }
+      - { sprite: rain8b, at: [4, -14] }
+      - { sprite: rain6b, at: [4, 3] }
+      - { sprite: rain6b, at: [4, -29] }
+      - { sprite: rain8b, at: [5, 10] }
+      - { sprite: rain8b, at: [5, -22] }
+      - { sprite: rain8b, at: [6, -1] }
+      - { sprite: rain8b, at: [6, -33] }
+      - { sprite: rain8b, at: [7, 11] }
+      - { sprite: rain8b, at: [7, -21] }
+      - { sprite: rain6b, at: [7, -3] }
+      - { sprite: rain6b, at: [7, -35] }
+      - { sprite: rain8b, at: [8, -9] }
+      - { sprite: rain8b, at: [10, -13] }
+      - { sprite: rain6b, at: [10, 1] }
+      - { sprite: rain6b, at: [10, -31] }
+      - { sprite: rain10b, at: [11, -8] }
+      - { sprite: rain10b, at: [11, -40] }
+      - { sprite: rain8b, at: [12, 10] }
+      - { sprite: rain8b, at: [12, -22] }
+      - { sprite: rain10b, at: [13, -9] }
+      - { sprite: rain6b, at: [13, 9] }
+      - { sprite: rain6b, at: [13, -23] }
+      - { sprite: rain10b, at: [15, -4] }
+      - { sprite: rain10b, at: [15, -36] }
+  rain_slow_c:
+    parts:
+      - { sprite: rain8c, at: [0, 4] }
+      - { sprite: rain8c, at: [0, -28] }
+      - { sprite: rain8c, at: [1, 9] }
+      - { sprite: rain8c, at: [1, -23] }
+      - { sprite: rain6c, at: [1, -9] }
+      - { sprite: rain10c, at: [2, -10] }
+      - { sprite: rain8c, at: [4, -14] }
+      - { sprite: rain6c, at: [4, 3] }
+      - { sprite: rain6c, at: [4, -29] }
+      - { sprite: rain8c, at: [5, 10] }
+      - { sprite: rain8c, at: [5, -22] }
+      - { sprite: rain8c, at: [6, -1] }
+      - { sprite: rain8c, at: [6, -33] }
+      - { sprite: rain8c, at: [7, 11] }
+      - { sprite: rain8c, at: [7, -21] }
+      - { sprite: rain6c, at: [7, -3] }
+      - { sprite: rain6c, at: [7, -35] }
+      - { sprite: rain8c, at: [8, -9] }
+      - { sprite: rain8c, at: [10, -13] }
+      - { sprite: rain6c, at: [10, 1] }
+      - { sprite: rain6c, at: [10, -31] }
+      - { sprite: rain10c, at: [11, -8] }
+      - { sprite: rain10c, at: [11, -40] }
+      - { sprite: rain8c, at: [12, 10] }
+      - { sprite: rain8c, at: [12, -22] }
+      - { sprite: rain10c, at: [13, -9] }
+      - { sprite: rain6c, at: [13, 9] }
+      - { sprite: rain6c, at: [13, -23] }
+      - { sprite: rain10c, at: [15, -4] }
+      - { sprite: rain10c, at: [15, -36] }
+  rain_fast_a:
+    parts:
+      - { sprite: rain8a, at: [3, -13] }
+      - { sprite: rain10a, at: [9, -13] }
+      - { sprite: rain8a, at: [14, -5] }
+      - { sprite: rain8a, at: [14, -37] }
+  rain_fast_b:
+    parts:
+      - { sprite: rain8b, at: [3, -13] }
+      - { sprite: rain10b, at: [9, -13] }
+      - { sprite: rain8b, at: [14, -5] }
+      - { sprite: rain8b, at: [14, -37] }
+  rain_fast_c:
+    parts:
+      - { sprite: rain8c, at: [3, -13] }
+      - { sprite: rain10c, at: [9, -13] }
+      - { sprite: rain8c, at: [14, -5] }
+      - { sprite: rain8c, at: [14, -37] }
+
+timeline:
+  - loop: 2
+    steps:
+      - show: [{ sprite: rain_slow_a, move: [0, 1] }, { sprite: rain_fast_a, move: [0, 2] }]
+        repeat: 4
+      - show: [{ sprite: rain_slow_b, at: [0, 4], move: [0, 1] }, { sprite: rain_fast_b, at: [0, 8], move: [0, 2] }]
+        repeat: 4
+      - show: [{ sprite: rain_slow_c, at: [0, 8], move: [0, 1] }, { sprite: rain_fast_c, at: [0, 16], move: [0, 2] }]
+        repeat: 4
+      - show: [{ sprite: rain_slow_b, at: [0, 12], move: [0, 1] }, { sprite: rain_fast_b, at: [0, 24], move: [0, 2] }]
+        repeat: 4
+      - show: [{ sprite: rain_slow_a, at: [0, 16], move: [0, 1] }, { sprite: rain_fast_a, move: [0, 2] }]
+        repeat: 4
+      - show: [{ sprite: rain_slow_b, at: [0, 20], move: [0, 1] }, { sprite: rain_fast_b, at: [0, 8], move: [0, 2] }]
+        repeat: 4
+      - show: [{ sprite: rain_slow_c, at: [0, 24], move: [0, 1] }, { sprite: rain_fast_c, at: [0, 16], move: [0, 2] }]
+        repeat: 4
+      - show: [{ sprite: rain_slow_b, at: [0, 28], move: [0, 1] }, { sprite: rain_fast_b, at: [0, 24], move: [0, 2] }]
+        repeat: 4

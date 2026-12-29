@@ -403,7 +403,10 @@ class ContentScheduleTest(unittest.TestCase):
         for path in sources:
             with self.subTest(path.name):
                 document = pixelart.load_source(path)
-                diagnostics = pixelart.check_schedule(document, len(pixelart.compact_json(document)), playlists)
+                expected = (pixelart.SCHEDULE_V2_FORMAT if document.get("format") == pixelart.SCHEDULE_V2_FORMAT
+                            else pixelart.SCHEDULE_FORMAT)
+                diagnostics = pixelart.check_schedule(document, len(pixelart.compact_json(document)), playlists,
+                                                      expected)
                 self.assertEqual(list(diagnostics), [])
 
 
