@@ -6,6 +6,7 @@ import {
   animations,
   connectSimulator,
   expect,
+  focusWithTab,
   showBoardPlaylists,
   showFiles,
   stored,
@@ -32,7 +33,7 @@ test("a playlist row says how many animations are missing, with the list in a to
   // Icon and word, not color alone.
   await expect(badge(page)).toHaveText("2 missing");
   await expect(badge(page)).toHaveAccessibleName(`Missing 2 animations: ${PUBLISHED}, ${UNPUBLISHED}`);
-  await badge(page).focus();
+  await focusWithTab(page, badge(page));
   const tip = page.getByTestId("missing-tip-default");
   await expect(tip).toContainText(PUBLISHED);
   await expect(tip).toContainText(`${UNPUBLISHED} (not available in the Library)`);
@@ -58,7 +59,7 @@ test("a playlist missing hundreds of animations lists ten in the tooltip and kee
 
   await expect(badge(page)).toHaveText("300 missing");
   await expect(badge(page)).toHaveAccessibleName(new RegExp(`Missing 300 animations: .*${names[299]}$`));
-  await badge(page).focus();
+  await focusWithTab(page, badge(page));
   const tip = page.getByTestId("missing-tip-default");
   await expect(tip.getByRole("listitem")).toHaveCount(10);
   await expect(tip).toContainText("and 290 more");
@@ -138,7 +139,7 @@ test("Install missing on the row sends the published ones through the queue and 
 
   // What the Library cannot bring stays marked, and the button goes because nothing is left to install.
   await expect(badge(page)).toHaveText("1 missing");
-  await badge(page).focus();
+  await focusWithTab(page, badge(page));
   await expect(page.getByTestId("missing-tip-default")).toContainText(`${UNPUBLISHED} (not available in the Library)`);
   await expect(page.getByRole("button", { name: "Install missing animations of default" })).toHaveCount(0);
   await expect(activeNote(page).getByRole("button", { name: "Install missing" })).toHaveCount(0);

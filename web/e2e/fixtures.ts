@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import { expect, test as base, type Page } from "@playwright/test";
+import { expect, test as base, type Locator, type Page } from "@playwright/test";
 import { spawn, type ChildProcess } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, connect } from "node:net";
@@ -182,6 +182,15 @@ export async function text(page: Page, label: string, value: string): Promise<vo
   const field = page.getByLabel(label, { exact: true });
   await field.fill(value);
   await field.press("Enter");
+}
+
+/** Focuses an element with the Tab key: its tooltip stays closed when a script moves the focus after a click. */
+export async function focusWithTab(page: Page, target: Locator): Promise<void> {
+  await target.focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect(target).not.toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(target).toBeFocused();
 }
 
 /**
