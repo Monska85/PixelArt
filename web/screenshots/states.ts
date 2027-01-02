@@ -14,6 +14,7 @@ import {
   animationYaml,
   connectSimulator,
   expect,
+  focusWithTab,
   file,
   openConnectCard,
   pick,
@@ -370,7 +371,7 @@ export const states = {
     await showBoardPlaylists(page);
     const badge = page.getByTestId("missing-default");
     await expect(badge).toHaveText("2 missing");
-    await badge.focus();
+    await focusWithTab(page, badge);
     await expect(page.getByTestId("missing-tip-default")).toContainText("candle (not available in the Library)");
     await check();
   },

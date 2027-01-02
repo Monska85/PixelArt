@@ -5,6 +5,7 @@ import type { Page } from "@playwright/test";
 import {
   connectSimulator,
   expect,
+  focusWithTab,
   openConnection,
   showFiles,
   test,
@@ -80,7 +81,7 @@ test("the reset box of Delete everything is off over WiFi, with a tooltip", asyn
   await expect(dialog.getByTestId("delete-all-what")).toHaveText(
     "This cannot be undone. The firmware and the settings stay.",
   );
-  await dialog.getByTestId("reset-needs-usb").focus();
+  await focusWithTab(page, dialog.getByTestId("reset-needs-usb"));
   await expect(page.getByRole("tooltip").first()).toHaveText("Resetting the settings needs a USB connection.");
   await dialog.getByRole("button", { name: "Cancel" }).click();
 
